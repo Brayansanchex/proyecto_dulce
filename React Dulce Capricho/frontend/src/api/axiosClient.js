@@ -43,5 +43,17 @@ axiosClient.interceptors.request.use((config) => {
   return config;
 });
 
+axiosClient.interceptors.response.use(
+  (respuesta) => respuesta,
+  (error) => {
+    const url = error.config?.url || '';
+    if (error.response?.status === 401 && !url.includes('/auth/login')) {
+      localStorage.removeItem('token');
+      localStorage.removeItem('usuario');
+      window.location.href = '/login';
+    }
+    return Promise.reject(error);
+  }
+);
 //Exportamos la instancia ya configurada para usarla en toda la app
 export default axiosClient;
