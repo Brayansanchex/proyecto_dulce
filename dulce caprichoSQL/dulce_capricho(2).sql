@@ -3,7 +3,7 @@
 -- https://www.phpmyadmin.net/
 --
 -- Servidor: 127.0.0.1
--- Tiempo de generación: 24-11-2026 a las 23:00:33
+-- Tiempo de generación: 01-12-2026 a las 22:38:15
 -- Versión del servidor: 10.4.32-MariaDB
 -- Versión de PHP: 8.2.12
 
@@ -372,7 +372,8 @@ CREATE TABLE `usuarios` (
 --
 
 INSERT INTO `usuarios` (`id_usuario`, `id_rol`, `nombres`, `apellidos`, `correo`, `contrasena`, `estado`, `fecha_registro`) VALUES
-(1, 2, 'Carlos', 'Morales', 'carlos.prueba@dulcecapricho.com', '$2y$10$HASH_DE_EJEMPLO_NO_USAR', 'Activo', '2026-11-24 20:57:39');
+(1, 2, 'Carlos', 'Morales', 'carlos.prueba@dulcecapricho.com', '$2y$10$HASH_DE_EJEMPLO_NO_USAR', 'Activo', '2026-11-24 20:57:39'),
+(2, 1, 'Administradora', 'Dulce Capricho', 'admin@dulcecapricho.com', '$2b$10$krdITklZ1nFjL.iBielnYejUiiziHP7tRbK45xgvSqkZBBy26HZlm', 'Activo', '2026-12-01 19:52:31');
 
 --
 -- Índices para tablas volcadas
@@ -472,8 +473,7 @@ ALTER TABLE `producto_ingredientes`
 -- Indices de la tabla `roles`
 --
 ALTER TABLE `roles`
-  ADD PRIMARY KEY (`id_rol`),
-  ADD UNIQUE KEY `nombre_rol` (`nombre_rol`);
+  ADD PRIMARY KEY (`id_rol`);
 
 --
 -- Indices de la tabla `usuarios`
@@ -563,7 +563,7 @@ ALTER TABLE `roles`
 -- AUTO_INCREMENT de la tabla `usuarios`
 --
 ALTER TABLE `usuarios`
-  MODIFY `id_usuario` int(11) NOT NULL AUTO_INCREMENT, AUTO_INCREMENT=2;
+  MODIFY `id_usuario` int(11) NOT NULL AUTO_INCREMENT, AUTO_INCREMENT=3;
 
 --
 -- Restricciones para tablas volcadas
