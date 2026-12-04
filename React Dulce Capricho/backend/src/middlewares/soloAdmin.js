@@ -1,7 +1,6 @@
-// Deja pasar solo a usuarios con rol Administrador
-// Se usa DESPUES de verificarToken, que es quien llena req.usuario
+// Deja pasar solo a usuarios con rol admin (se usa despues de verificarToken)
 function soloAdmin(req, res, next) {
-  if (req.usuario?.rol !== 'Administrador') {
+  if (req.usuario?.rol !== 'admin') {
     return res.status(403).json({ mensaje: 'Acceso solo para administradores' });
   }
   next();

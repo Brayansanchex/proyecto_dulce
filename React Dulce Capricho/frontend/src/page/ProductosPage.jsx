@@ -7,7 +7,6 @@ import {
 } from '../api/productosService';
 import { listarCategorias } from '../api/categoriasService';
 
-// Formato de pesos colombianos: $60.000
 const formatoPesos = new Intl.NumberFormat('es-CO', {
   style: 'currency',
   currency: 'COP',
@@ -18,13 +17,17 @@ const formularioVacio = {
   nombre_producto: '',
   id_categoria: '',
   descripcion: '',
-  sabor: '',
-  tamano: '',
   precio: '',
   stock: 0,
-  personalizado: false,
   imagen: '',
-  estado: 'Disponible',
+  estado: 'disponible',
+};
+
+// Color del badge segun el estado
+const colorEstado = {
+  disponible: 'bg-success',
+  agotado: 'bg-warning text-dark',
+  inactivo: 'bg-secondary',
 };
 
 export default function ProductosPage() {
@@ -40,7 +43,6 @@ export default function ProductosPage() {
   const [guardando, setGuardando] = useState(false);
   const [errorFormulario, setErrorFormulario] = useState('');
 
-  // Trae productos y categorias del backend
   async function cargarDatos() {
     try {
       setError('');
@@ -57,7 +59,6 @@ export default function ProductosPage() {
     }
   }
 
-  // Al abrir la pagina cargamos los datos una vez
   useEffect(() => {
     cargarDatos();
   }, []);
@@ -75,11 +76,8 @@ export default function ProductosPage() {
       nombre_producto: producto.nombre_producto,
       id_categoria: producto.id_categoria,
       descripcion: producto.descripcion || '',
-      sabor: producto.sabor || '',
-      tamano: producto.tamano || '',
       precio: producto.precio,
       stock: producto.stock,
-      personalizado: Boolean(producto.personalizado),
       imagen: producto.imagen || '',
       estado: producto.estado,
     });
@@ -87,17 +85,9 @@ export default function ProductosPage() {
     setModalAbierto(true);
   }
 
-  function cerrarModal() {
-    setModalAbierto(false);
-  }
-
-  // Actualiza el campo del formulario que cambio
   function manejarCambio(evento) {
-    const { name, value, type, checked } = evento.target;
-    setFormulario((anterior) => ({
-      ...anterior,
-      [name]: type === 'checkbox' ? checked : value,
-    }));
+    const { name, value } = evento.target;
+    setFormulario((anterior) => ({ ...anterior, [name]: value }));
   }
 
   async function guardar(evento) {
@@ -127,9 +117,9 @@ export default function ProductosPage() {
     }
   }
 
-  // Activa o desactiva un producto (no se borra de la base de datos)
+  // Disponible -> inactivo, y cualquier otro estado -> disponible (no se borra)
   async function cambiarEstado(producto) {
-    const nuevoEstado = producto.estado === 'Disponible' ? 'No disponible' : 'Disponible';
+    const nuevoEstado = producto.estado === 'disponible' ? 'inactivo' : 'disponible';
     const confirmar = window.confirm(
       `¿Marcar "${producto.nombre_producto}" como ${nuevoEstado}?`
     );
@@ -143,7 +133,6 @@ export default function ProductosPage() {
     }
   }
 
-  // Filtro de busqueda por nombre o categoria
   const texto = busqueda.toLowerCase();
   const productosFiltrados = productos.filter(
     (p) =>
@@ -177,8 +166,6 @@ export default function ProductosPage() {
               <tr>
                 <th>Producto</th>
                 <th>Categoría</th>
-                <th>Sabor</th>
-                <th>Tamaño</th>
                 <th className="text-end">Precio</th>
                 <th className="text-center">Stock</th>
                 <th>Estado</th>
@@ -188,13 +175,13 @@ export default function ProductosPage() {
             <tbody>
               {cargando && (
                 <tr>
-                  <td colSpan="8" className="text-center py-4">Cargando...</td>
+                  <td colSpan="6" className="text-center py-4">Cargando...</td>
                 </tr>
               )}
 
               {!cargando && productosFiltrados.length === 0 && (
                 <tr>
-                  <td colSpan="8" className="text-center py-4 text-muted">
+                  <td colSpan="6" className="text-center py-4 text-muted">
                     No hay productos para mostrar
                   </td>
                 </tr>
@@ -204,13 +191,9 @@ export default function ProductosPage() {
                 <tr key={p.id_producto}>
                   <td>
                     <strong>{p.nombre_producto}</strong>
-                    {p.personalizado ? (
-                      <span className="badge bg-info text-dark ms-2">Personalizable</span>
-                    ) : null}
+                    {p.descripcion && <div className="small text-muted">{p.descripcion}</div>}
                   </td>
                   <td>{p.nombre_categoria}</td>
-                  <td>{p.sabor || '-'}</td>
-                  <td>{p.tamano === 'Pequeno' ? 'Pequeño' : p.tamano || '-'}</td>
                   <td className="text-end">{formatoPesos.format(p.precio)}</td>
                   <td className="text-center">
                     <span className={`badge ${p.stock <= 3 ? 'bg-warning text-dark' : 'bg-light text-dark'}`}>
@@ -218,7 +201,7 @@ export default function ProductosPage() {
                     </span>
                   </td>
                   <td>
-                    <span className={`badge ${p.estado === 'Disponible' ? 'bg-success' : 'bg-secondary'}`}>
+                    <span className={`badge text-capitalize ${colorEstado[p.estado]}`}>
                       {p.estado}
                     </span>
                   </td>
@@ -231,11 +214,11 @@ export default function ProductosPage() {
                       <i className="bi bi-pencil"></i>
                     </button>
                     <button
-                      className={`btn btn-sm ${p.estado === 'Disponible' ? 'btn-outline-danger' : 'btn-outline-success'}`}
+                      className={`btn btn-sm ${p.estado === 'disponible' ? 'btn-outline-danger' : 'btn-outline-success'}`}
                       onClick={() => cambiarEstado(p)}
-                      title={p.estado === 'Disponible' ? 'Desactivar' : 'Activar'}
+                      title={p.estado === 'disponible' ? 'Desactivar' : 'Activar'}
                     >
-                      <i className={`bi ${p.estado === 'Disponible' ? 'bi-eye-slash' : 'bi-eye'}`}></i>
+                      <i className={`bi ${p.estado === 'disponible' ? 'bi-eye-slash' : 'bi-eye'}`}></i>
                     </button>
                   </td>
                 </tr>
@@ -245,7 +228,6 @@ export default function ProductosPage() {
         </div>
       </div>
 
-      {/* Ventana con el formulario de crear / editar */}
       {modalAbierto && (
         <>
           <div className="modal d-block" tabIndex="-1">
@@ -256,7 +238,7 @@ export default function ProductosPage() {
                     <h5 className="modal-title">
                       {editandoId ? 'Editar producto' : 'Nuevo producto'}
                     </h5>
-                    <button type="button" className="btn-close" onClick={cerrarModal}></button>
+                    <button type="button" className="btn-close" onClick={() => setModalAbierto(false)}></button>
                   </div>
 
                   <div className="modal-body">
@@ -270,6 +252,7 @@ export default function ProductosPage() {
                         <input
                           name="nombre_producto"
                           className="form-control"
+                          maxLength="120"
                           value={formulario.nombre_producto}
                           onChange={manejarCambio}
                           required
@@ -289,7 +272,7 @@ export default function ProductosPage() {
                           {categorias
                             .filter(
                               (c) =>
-                                c.estado === 'Activa' ||
+                                c.estado === 'activa' ||
                                 c.id_categoria === Number(formulario.id_categoria)
                             )
                             .map((c) => (
@@ -297,44 +280,6 @@ export default function ProductosPage() {
                                 {c.nombre_categoria}
                               </option>
                             ))}
-                        </select>
-                      </div>
-
-                      <div className="col-md-4">
-                        <label className="form-label">Sabor</label>
-                        <input
-                          name="sabor"
-                          className="form-control"
-                          value={formulario.sabor}
-                          onChange={manejarCambio}
-                        />
-                      </div>
-
-                      <div className="col-md-4">
-                        <label className="form-label">Tamaño</label>
-                        <select
-                          name="tamano"
-                          className="form-select"
-                          value={formulario.tamano}
-                          onChange={manejarCambio}
-                        >
-                          <option value="">Sin tamaño</option>
-                          <option value="Pequeno">Pequeño</option>
-                          <option value="Mediano">Mediano</option>
-                          <option value="Grande">Grande</option>
-                        </select>
-                      </div>
-
-                      <div className="col-md-4">
-                        <label className="form-label">Estado</label>
-                        <select
-                          name="estado"
-                          className="form-select"
-                          value={formulario.estado}
-                          onChange={manejarCambio}
-                        >
-                          <option value="Disponible">Disponible</option>
-                          <option value="No disponible">No disponible</option>
                         </select>
                       </div>
 
@@ -365,20 +310,18 @@ export default function ProductosPage() {
                         />
                       </div>
 
-                      <div className="col-md-4 d-flex align-items-end">
-                        <div className="form-check mb-2">
-                          <input
-                            id="personalizado"
-                            name="personalizado"
-                            type="checkbox"
-                            className="form-check-input"
-                            checked={formulario.personalizado}
-                            onChange={manejarCambio}
-                          />
-                          <label className="form-check-label" htmlFor="personalizado">
-                            Se puede personalizar
-                          </label>
-                        </div>
+                      <div className="col-md-4">
+                        <label className="form-label">Estado</label>
+                        <select
+                          name="estado"
+                          className="form-select"
+                          value={formulario.estado}
+                          onChange={manejarCambio}
+                        >
+                          <option value="disponible">Disponible</option>
+                          <option value="agotado">Agotado</option>
+                          <option value="inactivo">Inactivo</option>
+                        </select>
                       </div>
 
                       <div className="col-12">
@@ -397,6 +340,7 @@ export default function ProductosPage() {
                         <input
                           name="imagen"
                           className="form-control"
+                          maxLength="255"
                           value={formulario.imagen}
                           onChange={manejarCambio}
                         />
@@ -405,7 +349,7 @@ export default function ProductosPage() {
                   </div>
 
                   <div className="modal-footer">
-                    <button type="button" className="btn btn-outline-secondary" onClick={cerrarModal}>
+                    <button type="button" className="btn btn-outline-secondary" onClick={() => setModalAbierto(false)}>
                       Cancelar
                     </button>
                     <button type="submit" className="btn btn-primary" disabled={guardando}>

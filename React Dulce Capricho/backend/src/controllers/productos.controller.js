@@ -1,15 +1,16 @@
 const pool = require('../config/db');
 
-// Valores permitidos segun los ENUM de la tabla productos
-const TAMANOS = ['Pequeno', 'Mediano', 'Grande'];
-const ESTADOS = ['Disponible', 'No disponible'];
+// Valores permitidos segun el ENUM de la tabla productos
+const ESTADOS = ['disponible', 'agotado', 'inactivo'];
 
-// Revisa los datos que llegan del formulario; devuelve un mensaje de error o null
 function validarProducto(body) {
-  const { nombre_producto, id_categoria, precio, stock, tamano, estado } = body;
+  const { nombre_producto, id_categoria, precio, stock, estado, imagen } = body;
 
   if (!nombre_producto || !String(nombre_producto).trim()) {
     return 'El nombre del producto es obligatorio';
+  }
+  if (String(nombre_producto).trim().length > 120) {
+    return 'El nombre no puede pasar de 120 caracteres';
   }
   if (!id_categoria) {
     return 'Debes elegir una categoria';
@@ -21,8 +22,8 @@ function validarProducto(body) {
   if (!Number.isInteger(stockNumero) || stockNumero < 0) {
     return 'El stock debe ser un numero entero mayor o igual a 0';
   }
-  if (tamano && !TAMANOS.includes(tamano)) {
-    return 'Tamano no valido';
+  if (imagen && String(imagen).length > 255) {
+    return 'La imagen no puede pasar de 255 caracteres';
   }
   if (estado && !ESTADOS.includes(estado)) {
     return 'Estado no valido';
@@ -30,50 +31,46 @@ function validarProducto(body) {
   return null;
 }
 
-// GET /api/productos: todos los productos con el nombre de su categoria
+// GET /api/productos: todos con el nombre de su categoria
 async function listar(req, res) {
   try {
     const [filas] = await pool.query(
       `SELECT p.id_producto, p.id_categoria, c.nombre_categoria,
-              p.nombre_producto, p.descripcion, p.sabor, p.tamano,
-              p.precio, p.stock, p.personalizado, p.imagen,
-              p.estado, p.fecha_registro
+              p.nombre_producto, p.descripcion, p.precio, p.stock,
+              p.imagen, p.estado, p.fecha_registro
        FROM productos p
        JOIN categorias c ON c.id_categoria = p.id_categoria
        ORDER BY p.id_producto DESC`
     );
-    return res.json(filas);
+
+    // mysql2 devuelve el DECIMAL como texto; lo pasamos a numero
+    return res.json(filas.map((p) => ({ ...p, precio: Number(p.precio) })));
   } catch (error) {
     console.error('Error listando productos:', error);
     return res.status(500).json({ mensaje: 'error del servidor al listar productos' });
   }
 }
 
-// POST /api/productos: crea un producto
+// POST /api/productos
 async function crear(req, res) {
   const errorValidacion = validarProducto(req.body);
-  if (errorValidacion) {
-    return res.status(400).json({ mensaje: errorValidacion });
-  }
+  if (errorValidacion) return res.status(400).json({ mensaje: errorValidacion });
 
-  const { id_categoria, nombre_producto, descripcion, sabor, tamano, precio, stock, personalizado, imagen, estado } = req.body;
+  const { id_categoria, nombre_producto, descripcion, precio, stock, imagen, estado } = req.body;
 
   try {
     const [resultado] = await pool.query(
       `INSERT INTO productos
-        (id_categoria, nombre_producto, descripcion, sabor, tamano, precio, stock, personalizado, imagen, estado)
-       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+        (id_categoria, nombre_producto, descripcion, precio, stock, imagen, estado)
+       VALUES (?, ?, ?, ?, ?, ?, ?)`,
       [
         id_categoria,
         String(nombre_producto).trim(),
         descripcion || null,
-        sabor || null,
-        tamano || null,
         Number(precio),
         Number(stock ?? 0),
-        personalizado ? 1 : 0,
         imagen || null,
-        estado || 'Disponible',
+        estado || 'disponible',
       ]
     );
     return res.status(201).json({ mensaje: 'Producto creado', id_producto: resultado.insertId });
@@ -86,32 +83,27 @@ async function crear(req, res) {
   }
 }
 
-// PUT /api/productos/:id: actualiza un producto
+// PUT /api/productos/:id
 async function actualizar(req, res) {
   const errorValidacion = validarProducto(req.body);
-  if (errorValidacion) {
-    return res.status(400).json({ mensaje: errorValidacion });
-  }
+  if (errorValidacion) return res.status(400).json({ mensaje: errorValidacion });
 
-  const { id_categoria, nombre_producto, descripcion, sabor, tamano, precio, stock, personalizado, imagen, estado } = req.body;
+  const { id_categoria, nombre_producto, descripcion, precio, stock, imagen, estado } = req.body;
 
   try {
     const [resultado] = await pool.query(
       `UPDATE productos
-       SET id_categoria = ?, nombre_producto = ?, descripcion = ?, sabor = ?, tamano = ?,
-           precio = ?, stock = ?, personalizado = ?, imagen = ?, estado = ?
+       SET id_categoria = ?, nombre_producto = ?, descripcion = ?,
+           precio = ?, stock = ?, imagen = ?, estado = ?
        WHERE id_producto = ?`,
       [
         id_categoria,
         String(nombre_producto).trim(),
         descripcion || null,
-        sabor || null,
-        tamano || null,
         Number(precio),
         Number(stock ?? 0),
-        personalizado ? 1 : 0,
         imagen || null,
-        estado || 'Disponible',
+        estado || 'disponible',
         req.params.id,
       ]
     );
@@ -129,8 +121,7 @@ async function actualizar(req, res) {
   }
 }
 
-// PATCH /api/productos/:id/estado: activa o desactiva un producto
-// No se borra de verdad porque puede estar en pedidos o carritos
+// PATCH /api/productos/:id/estado (no se borra: puede estar en carritos o pedidos)
 async function cambiarEstado(req, res) {
   const { estado } = req.body;
 

@@ -4,12 +4,12 @@ import { useAuth } from '../context/AuthContext.jsx';
 export default function DashboardHome() {
   const { usuario } = useAuth();
 
-  const accesos = [
-    { ruta: '/dashboard/productos', texto: 'Productos', icono: 'bi-cake2' },
-    { ruta: '/dashboard/pedidos', texto: 'Pedidos', icono: 'bi-bag-check' },
-    { ruta: '/dashboard/ingredientes', texto: 'Ingredientes', icono: 'bi-basket' },
-    { ruta: '/dashboard/clientes', texto: 'Clientes', icono: 'bi-people' },
-  ];
+const accesos = [
+  { ruta: '/dashboard/productos', texto: 'Productos', icono: 'bi-cake2' },
+  { ruta: '/dashboard/categorias', texto: 'Categorías', icono: 'bi-tags' },
+  { ruta: '/dashboard/pedidos', texto: 'Pedidos', icono: 'bi-bag-check' },
+  { ruta: '/dashboard/usuarios', texto: 'Usuarios', icono: 'bi-person-gear' },
+];
 
   return (
     <div>
