@@ -9,7 +9,7 @@ import {
 const formularioVacio = {
   nombre_categoria: '',
   descripcion: '',
-  estado: 'Activa',
+  estado: 'activa',
 };
 
 export default function CategoriasPage() {
@@ -24,7 +24,6 @@ export default function CategoriasPage() {
   const [guardando, setGuardando] = useState(false);
   const [errorFormulario, setErrorFormulario] = useState('');
 
-  // Trae las categorias del backend
   async function cargarDatos() {
     try {
       setError('');
@@ -36,7 +35,6 @@ export default function CategoriasPage() {
     }
   }
 
-  // Al abrir la pagina cargamos los datos una vez
   useEffect(() => {
     cargarDatos();
   }, []);
@@ -84,9 +82,8 @@ export default function CategoriasPage() {
     }
   }
 
-  // Activa o desactiva una categoria (no se borra de la base de datos)
   async function cambiarEstado(categoria) {
-    const nuevoEstado = categoria.estado === 'Activa' ? 'Inactiva' : 'Activa';
+    const nuevoEstado = categoria.estado === 'activa' ? 'inactiva' : 'activa';
     const confirmar = window.confirm(
       `¿Marcar la categoría "${categoria.nombre_categoria}" como ${nuevoEstado}?`
     );
@@ -100,7 +97,6 @@ export default function CategoriasPage() {
     }
   }
 
-  // Filtro de busqueda por nombre o descripcion
   const texto = busqueda.toLowerCase();
   const categoriasFiltradas = categorias.filter(
     (c) =>
@@ -162,7 +158,7 @@ export default function CategoriasPage() {
                     <span className="badge bg-light text-dark">{c.total_productos}</span>
                   </td>
                   <td>
-                    <span className={`badge ${c.estado === 'Activa' ? 'bg-success' : 'bg-secondary'}`}>
+                    <span className={`badge text-capitalize ${c.estado === 'activa' ? 'bg-success' : 'bg-secondary'}`}>
                       {c.estado}
                     </span>
                   </td>
@@ -175,11 +171,11 @@ export default function CategoriasPage() {
                       <i className="bi bi-pencil"></i>
                     </button>
                     <button
-                      className={`btn btn-sm ${c.estado === 'Activa' ? 'btn-outline-danger' : 'btn-outline-success'}`}
+                      className={`btn btn-sm ${c.estado === 'activa' ? 'btn-outline-danger' : 'btn-outline-success'}`}
                       onClick={() => cambiarEstado(c)}
-                      title={c.estado === 'Activa' ? 'Desactivar' : 'Activar'}
+                      title={c.estado === 'activa' ? 'Desactivar' : 'Activar'}
                     >
-                      <i className={`bi ${c.estado === 'Activa' ? 'bi-eye-slash' : 'bi-eye'}`}></i>
+                      <i className={`bi ${c.estado === 'activa' ? 'bi-eye-slash' : 'bi-eye'}`}></i>
                     </button>
                   </td>
                 </tr>
@@ -189,7 +185,6 @@ export default function CategoriasPage() {
         </div>
       </div>
 
-      {/* Ventana con el formulario de crear / editar */}
       {modalAbierto && (
         <>
           <div className="modal d-block" tabIndex="-1">
@@ -225,7 +220,7 @@ export default function CategoriasPage() {
                       <textarea
                         name="descripcion"
                         rows="2"
-                        maxLength="200"
+                        maxLength="255"
                         className="form-control"
                         value={formulario.descripcion}
                         onChange={manejarCambio}
@@ -240,8 +235,8 @@ export default function CategoriasPage() {
                         value={formulario.estado}
                         onChange={manejarCambio}
                       >
-                        <option value="Activa">Activa</option>
-                        <option value="Inactiva">Inactiva</option>
+                        <option value="activa">Activa</option>
+                        <option value="inactiva">Inactiva</option>
                       </select>
                     </div>
                   </div>

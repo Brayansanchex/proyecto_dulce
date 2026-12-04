@@ -14,20 +14,18 @@ export default function App() {
       <Route path="/" element={<Navigate to="/dashboard" replace />} />
       <Route path="/login" element={<LoginPage />} />
 
-      {/* Todo lo que esta aqui dentro exige sesion de Administrador */}
-      <Route element={<ProtectedRoutes rolesPermitidos={['Administrador']} />}>
+      {/* Todo lo que esta aqui dentro exige sesion de admin */}
+      <Route element={<ProtectedRoutes rolesPermitidos={['admin']} />}>
         <Route path="/dashboard" element={<DashboardLayout />}>
           <Route index element={<DashboardHome />} />
           <Route path="productos" element={<ProductosPage />} />
           <Route path="categorias" element={<CategoriasPage />} />
-          <Route path="ingredientes" element={<EnConstruccion titulo="Ingredientes" />} />
           <Route path="pedidos" element={<EnConstruccion titulo="Pedidos" />} />
-          <Route path="clientes" element={<EnConstruccion titulo="Clientes" />} />
           <Route path="usuarios" element={<EnConstruccion titulo="Usuarios" />} />
         </Route>
       </Route>
 
       <Route path="*" element={<NotFoundPage />} />
     </Routes>
-  ); 
+  );
 }

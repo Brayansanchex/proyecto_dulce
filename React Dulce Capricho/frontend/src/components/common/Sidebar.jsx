@@ -5,9 +5,7 @@ const opciones = [
   { ruta: '/dashboard', texto: 'Inicio', icono: 'bi-house' },
   { ruta: '/dashboard/productos', texto: 'Productos', icono: 'bi-cake2' },
   { ruta: '/dashboard/categorias', texto: 'Categorías', icono: 'bi-tags' },
-  { ruta: '/dashboard/ingredientes', texto: 'Ingredientes', icono: 'bi-basket' },
   { ruta: '/dashboard/pedidos', texto: 'Pedidos', icono: 'bi-bag-check' },
-  { ruta: '/dashboard/clientes', texto: 'Clientes', icono: 'bi-people' },
   { ruta: '/dashboard/usuarios', texto: 'Usuarios', icono: 'bi-person-gear' },
 ];
 

@@ -108,3 +108,8 @@ VALUES (
 SELECT id_usuario, nombre, apellido, correo, rol
 FROM usuarios
 WHERE rol = 'cliente';
+
+-- Cambiar el correo del administrador de .test a .com
+UPDATE usuarios
+SET correo = 'admin@dulcecapricho.com'
+WHERE correo = 'admin@dulcecapricho.test';
