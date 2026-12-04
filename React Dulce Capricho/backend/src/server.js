@@ -15,6 +15,8 @@ require('dotenv').config();
 const authRoutes = require('./routes/auth.routes');
 const productosRoutes = require('./routes/productos.routes');
 const categoriasRoutes = require('./routes/categorias.routes');
+const usuariosRoutes = require('./routes/usuarios.routes');
+const pedidosRoutes = require('./routes/pedidos.routes');
 
 //creamos la aplicacion express
 const app = express();
@@ -36,6 +38,8 @@ app.get('/', (req, res) => {
 app.use('/api/auth', authRoutes);
 app.use('/api/productos', productosRoutes);
 app.use('/api/categorias', categoriasRoutes);
+app.use('/api/usuarios', usuariosRoutes);
+app.use('/api/pedidos', pedidosRoutes);
 
 //middleware para rutas que no existen (404)
 app.use((req, res) => {

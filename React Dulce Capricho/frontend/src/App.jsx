@@ -4,9 +4,10 @@ import ProtectedRoutes from './routes/ProtectedRoutes.jsx';
 import DashboardLayout from './layout/DashboardLayout.jsx';
 import DashboardHome from './page/DashboardHome.jsx';
 import NotFoundPage from './page/NotFoundPage.jsx';
-import EnConstruccion from './page/EnConstruccion.jsx';
 import ProductosPage from './page/ProductosPage.jsx';
 import CategoriasPage from './page/CategoriasPage.jsx';
+import PedidosPage from './page/PedidosPage.jsx';
+import UsuariosPage from './page/UsuariosPage.jsx';
 
 export default function App() {
   return (
@@ -20,8 +21,8 @@ export default function App() {
           <Route index element={<DashboardHome />} />
           <Route path="productos" element={<ProductosPage />} />
           <Route path="categorias" element={<CategoriasPage />} />
-          <Route path="pedidos" element={<EnConstruccion titulo="Pedidos" />} />
-          <Route path="usuarios" element={<EnConstruccion titulo="Usuarios" />} />
+          <Route path="pedidos" element={<PedidosPage />} />
+          <Route path="usuarios" element={<UsuariosPage />} />
         </Route>
       </Route>
 

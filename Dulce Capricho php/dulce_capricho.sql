@@ -3,7 +3,7 @@
 -- https://www.phpmyadmin.net/
 --
 -- Servidor: 127.0.0.1
--- Tiempo de generación: 03-12-2026 a las 22:09:58
+-- Tiempo de generación: 04-12-2026 a las 21:05:27
 -- Versión del servidor: 10.4.32-MariaDB
 -- Versión de PHP: 8.2.12
 
@@ -202,10 +202,10 @@ CREATE TABLE `usuarios` (
 --
 
 INSERT INTO `usuarios` (`id_usuario`, `nombre`, `apellido`, `tipo_documento`, `numero_documento`, `telefono`, `correo`, `password_hash`, `ciudad`, `direccion`, `rol`, `estado`, `fecha_registro`) VALUES
-(1, 'Administrador', 'Principal', NULL, NULL, '3000000001', 'admin@dulcecapricho.test', 'REEMPLAZAR_POR_HASH_PHP', 'Bogota', 'Sede administrativa', 'admin', 'activo', '2026-12-03 15:53:50'),
-(2, 'Cliente', 'Prueba', NULL, NULL, '3000000002', 'cliente@dulcecapricho.test', 'REEMPLAZAR_POR_HASH_PHP', 'Bogota', 'Direccion del cliente', 'cliente', 'activo', '2026-12-03 15:53:50'),
-(3, 'Pastelero', 'Prueba', NULL, NULL, '3000000003', 'pastelero@dulcecapricho.test', 'REEMPLAZAR_POR_HASH_PHP', 'Bogota', 'Sede Dulce Capricho', 'pastelero', 'activo', '2026-12-03 15:53:50'),
-(4, 'Repartidor', 'Prueba', NULL, NULL, '3000000004', 'repartidor@dulcecapricho.test', 'REEMPLAZAR_POR_HASH_PHP', 'Bogota', 'Sede Dulce Capricho', 'repartidor', 'activo', '2026-12-03 15:53:50');
+(1, 'Administrador', 'Principal', NULL, NULL, '3000000001', 'admin@dulcecapricho.com', '$2b$10$VoOCFlEaSIl.CUjvXnI9j.uekVZqiX.BB5t6vE3lXwR7CxW/3RV/y', 'Bogota', 'Sede administrativa', 'admin', 'activo', '2026-12-03 15:53:50'),
+(2, 'Cliente', 'Prueba', NULL, NULL, '3000000002', 'cliente@dulcecapricho.com', 'REEMPLAZAR_POR_HASH_PHP', 'Bogota', 'Direccion del cliente', 'cliente', 'activo', '2026-12-03 15:53:50'),
+(3, 'Pastelero', 'Prueba', NULL, NULL, '3000000003', 'pastelero@dulcecapricho.com', 'REEMPLAZAR_POR_HASH_PHP', 'Bogota', 'Sede Dulce Capricho', 'pastelero', 'activo', '2026-12-03 15:53:50'),
+(4, 'Repartidor', 'Prueba', NULL, NULL, '3000000004', 'repartidor@dulcecapricho.com', 'REEMPLAZAR_POR_HASH_PHP', 'Bogota', 'Sede Dulce Capricho', 'repartidor', 'activo', '2026-12-03 15:53:50');
 
 --
 -- Índices para tablas volcadas

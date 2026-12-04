@@ -3,13 +3,13 @@ USE dulce_capricho;
 INSERT INTO usuarios
 (nombre, apellido, correo, telefono, ciudad, direccion, password_hash, rol)
 VALUES
-('Administrador', 'Principal', 'admin@dulcecapricho.test', '3000000001',
+('Administrador', 'Principal', 'admin@dulcecapricho.com', '3000000001',
  'Bogota', 'Sede administrativa', 'REEMPLAZAR_POR_HASH_PHP', 'admin'),
-('Cliente', 'Prueba', 'cliente@dulcecapricho.test', '3000000002',
+('Cliente', 'Prueba', 'cliente@dulcecapricho.com', '3000000002',
  'Bogota', 'Direccion del cliente', 'REEMPLAZAR_POR_HASH_PHP', 'cliente'),
-('Pastelero', 'Prueba', 'pastelero@dulcecapricho.test', '3000000003',
+('Pastelero', 'Prueba', 'pastelero@dulcecapricho.com', '3000000003',
  'Bogota', 'Sede Dulce Capricho', 'REEMPLAZAR_POR_HASH_PHP', 'pastelero'),
-('Repartidor', 'Prueba', 'repartidor@dulcecapricho.test', '3000000004',
+('Repartidor', 'Prueba', 'repartidor@dulcecapricho.com', '3000000004',
  'Bogota', 'Sede Dulce Capricho', 'REEMPLAZAR_POR_HASH_PHP', 'repartidor');
 
 
