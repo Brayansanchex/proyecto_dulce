@@ -1,6 +1,8 @@
 import { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { useAuth } from '../context/AuthContext.jsx';
+import { rutaInicialPorRol } from '../utils/rutasPorRol.js';
+import { Link } from 'react-router-dom';
 
 export default function LoginPage() {
   const { login } = useAuth();
@@ -16,8 +18,8 @@ export default function LoginPage() {
     setEnviado(true);
 
     try {
-      await login(email, password);
-      navigate('/dashboard', { replace: true });
+      const usuario = await login(email, password);
+      navigate(rutaInicialPorRol(usuario.rol), { replace: true });
     } catch (err) {
       const mensajeBackend = err?.response?.data?.mensaje;
       setError(mensajeBackend || 'No se pudo conectar con el servidor. Verifica que el backend esté corriendo.');
@@ -27,13 +29,14 @@ export default function LoginPage() {
   }
 
   return (
-    <div className="login-wrapper">
-      <div className="card shadow-lg border-0" style={{ width: '100%', maxWidth: 400 }}>
+    <div className="login-wrapper login-page">
+      <Link to="/" className="login-back-link"><i className="bi bi-arrow-left"></i> Volver a la tienda</Link>
+      <div className="card shadow-lg border-0 login-card">
         <div className="card-body p-4 p-md-5">
           <div className="text-center mb-4">
-            <i className="bi bi-cake2 text-primary" style={{ fontSize: '2.5rem' }}></i>
+            <span className="login-brand-mark"><i className="bi bi-cake2-fill"></i></span>
             <h1 className="h4 mt-2 mb-0">Dulce Capricho</h1>
-            <p className="text-muted small">Ingresa con tu cuenta registrada</p>
+            <p className="text-muted small mb-0">Qué alegría tenerte por aquí</p>
           </div>
 
           {error && <div className="alert alert-danger py-2">{error}</div>}
@@ -45,8 +48,7 @@ export default function LoginPage() {
                 id="email"
                 type="email"
                 className="form-control"
-                placeholder="admin@dulcecapricho.com
-                " 
+                placeholder="tu@correo.com"
                 value={email}
                 onChange={(evento) => setEmail(evento.target.value)}
                 required

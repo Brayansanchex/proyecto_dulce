@@ -6,6 +6,12 @@ export async function listarProductos() {
   return respuesta.data;
 }
 
+// GET /api/productos/catalogo
+export async function listarCatalogo() {
+  const respuesta = await axiosClient.get('/productos/catalogo');
+  return respuesta.data;
+}
+
 // POST /api/productos
 export async function crearProducto(datos) {
   const respuesta = await axiosClient.post('/productos', datos);

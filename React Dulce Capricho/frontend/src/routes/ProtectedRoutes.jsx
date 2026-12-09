@@ -1,5 +1,6 @@
 import { Navigate, Outlet } from 'react-router-dom';
 import { useAuth } from '../context/AuthContext.jsx';
+import { rutaInicialPorRol } from '../utils/rutasPorRol.js';
 
 // Protege las rutas: solo deja pasar si hay sesion activa y el rol esta permitido
 export default function ProtectedRoutes({ rolesPermitidos }) {
@@ -15,9 +16,9 @@ export default function ProtectedRoutes({ rolesPermitidos }) {
     return <Navigate to="/login" replace />;
   }
 
-  // Con sesion pero sin el rol necesario: tambien al login
+  // Con sesión pero con otro rol: vuelve al inicio que corresponde a su cuenta
   if (rolesPermitidos && !rolesPermitidos.includes(usuario.rol)) {
-    return <Navigate to="/login" replace />;
+    return <Navigate to={rutaInicialPorRol(usuario.rol)} replace />;
   }
 
   // Todo bien: se muestran las rutas hijas

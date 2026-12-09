@@ -5,6 +5,12 @@ import { useAuth } from '../../context/AuthContext.jsx';
 export default function Topbar() {
   const { usuario, logout } = useAuth();
   const navigate = useNavigate();
+  const titulo = {
+    admin: 'Panel de administración',
+    cliente: 'Tienda y pedidos',
+    pastelero: 'Panel de producción',
+    repartidor: 'Panel de entregas',
+  }[usuario?.rol] || 'Dulce Capricho';
 
   function cerrarSesion() {
     logout();
@@ -13,7 +19,7 @@ export default function Topbar() {
 
   return (
     <header className="d-flex justify-content-between align-items-center px-4 py-3 bg-white shadow-sm">
-      <span className="fw-semibold">Panel de administración</span>
+      <span className="fw-semibold">{titulo}</span>
       <div className="d-flex align-items-center gap-3">
         <span>
           <i className="bi bi-person-circle me-1"></i>

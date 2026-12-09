@@ -51,6 +51,25 @@ async function listar(req, res) {
   }
 }
 
+// GET /api/productos/catalogo: productos que los clientes pueden comprar
+async function listarCatalogo(req, res) {
+  try {
+    const [filas] = await pool.query(
+      `SELECT p.id_producto, p.id_categoria, c.nombre_categoria,
+              p.nombre_producto, p.descripcion, p.precio, p.stock, p.imagen
+       FROM productos p
+       JOIN categorias c ON c.id_categoria = p.id_categoria
+       WHERE p.estado = 'disponible' AND p.stock > 0 AND c.estado = 'activa'
+       ORDER BY p.nombre_producto`
+    );
+
+    return res.json(filas.map((p) => ({ ...p, precio: Number(p.precio) })));
+  } catch (error) {
+    console.error('Error listando el catalogo:', error);
+    return res.status(500).json({ mensaje: 'error del servidor al listar el catalogo' });
+  }
+}
+
 // POST /api/productos
 async function crear(req, res) {
   const errorValidacion = validarProducto(req.body);
@@ -145,4 +164,4 @@ async function cambiarEstado(req, res) {
   }
 }
 
-module.exports = { listar, crear, actualizar, cambiarEstado };
+module.exports = { listar, listarCatalogo, crear, actualizar, cambiarEstado };
