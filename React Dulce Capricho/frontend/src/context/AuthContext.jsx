@@ -53,6 +53,7 @@ localStorage.setItem('usuario',JSON.stringify (usuarioRecibido));
 
 //Actualizamos el estado en memoria para la UI reacciones al instante
 setUsuario(usuarioRecibido)
+return usuarioRecibido;
 }
 
 //Funcion de logout borra la sesion tant del localStorage como el estado

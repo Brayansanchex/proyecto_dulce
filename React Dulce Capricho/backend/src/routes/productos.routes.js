@@ -1,14 +1,14 @@
 const router = require('express').Router();
 const verificarToken = require('../middlewares/verificartoken');
 const soloAdmin = require('../middlewares/soloAdmin');
-const { listar, crear, actualizar, cambiarEstado } = require('../controllers/productos.controller');
+const soloRol = require('../middlewares/soloRol');
+const { listar, listarCatalogo, crear, actualizar, cambiarEstado } = require('../controllers/productos.controller');
 
-// Todas las rutas de aqui exigen token valido y rol Administrador
-router.use(verificarToken, soloAdmin);
+router.get('/catalogo', listarCatalogo);
+router.get('/', verificarToken, soloAdmin, listar);
 
-router.get('/', listar);
-router.post('/', crear);
-router.put('/:id', actualizar);
-router.patch('/:id/estado', cambiarEstado);
+router.post('/', verificarToken, soloAdmin, crear);
+router.put('/:id', verificarToken, soloAdmin, actualizar);
+router.patch('/:id/estado', verificarToken, soloAdmin, cambiarEstado);
 
 module.exports = router;
