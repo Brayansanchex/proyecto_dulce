@@ -1,5 +1,10 @@
 import { useEffect, useMemo, useState } from 'react';
-import { listarPedidos, obtenerPedido, actualizarPedido } from '../api/pedidosService';
+import {
+  listarPedidos,
+  obtenerPedido,
+  actualizarPedido,
+  actualizarEstadoPago,
+} from '../api/pedidosService';
 import { listarUsuarios } from '../api/usuariosService';
 
 // Formato de pesos colombianos: $60.000
@@ -23,6 +28,7 @@ const CLASE_PAGO = {
   aprobado: 'bg-success',
   rechazado: 'bg-danger',
   reembolsado: 'bg-secondary',
+  cancelado: 'bg-secondary',
 };
 
 // Busca el texto y el color del estado de un pedido
@@ -60,6 +66,7 @@ export default function PedidosPage() {
   const [detalle, setDetalle] = useState(null); // { pedido, items, pagos }
   const [formulario, setFormulario] = useState({ estado: 'pendiente', id_pastelero: '', id_repartidor: '' });
   const [guardando, setGuardando] = useState(false);
+  const [guardandoPago, setGuardandoPago] = useState(false);
   const [errorDetalle, setErrorDetalle] = useState('');
 
   // Trae los pedidos y los usuarios (para elegir pastelero y repartidor)
@@ -108,6 +115,11 @@ export default function PedidosPage() {
 
   async function guardar(evento) {
     evento.preventDefault();
+    if (formulario.estado === 'cancelado' &&
+        !window.confirm('¿Cancelar este pedido pendiente? Se restaurarán las existencias y no se realizará el cobro.')) {
+      return;
+    }
+
     setErrorDetalle('');
     setGuardando(true);
 
@@ -123,6 +135,27 @@ export default function PedidosPage() {
       setErrorDetalle(err.response?.data?.mensaje || 'No se pudo guardar el pedido');
     } finally {
       setGuardando(false);
+    }
+  }
+
+  async function revisarPago(estado) {
+    if (!detalle) return;
+    if (estado === 'rechazado' &&
+        !window.confirm('¿Rechazar el pago, cancelar el pedido y devolver las unidades al inventario?')) {
+      return;
+    }
+
+    setErrorDetalle('');
+    setGuardandoPago(true);
+    try {
+      const idPedido = detalle.pedido.id_pedido;
+      await actualizarEstadoPago(idPedido, estado);
+      setDetalle(await obtenerPedido(idPedido));
+      await cargarDatos();
+    } catch (err) {
+      setErrorDetalle(err.response?.data?.mensaje || 'No se pudo actualizar el pago');
+    } finally {
+      setGuardandoPago(false);
     }
   }
 
@@ -158,6 +191,9 @@ export default function PedidosPage() {
 
   // Datos del pedido abierto
   const cerrado = detalle ? ['entregado', 'cancelado'].includes(detalle.pedido.estado) : false;
+  const pagoActual = detalle?.pagos[detalle.pagos.length - 1];
+  const puedeProcesar = pagoActual?.estado === 'aprobado' ||
+    (pagoActual?.metodo_pago === 'efectivo' && pagoActual?.estado === 'pendiente');
   const subtotalProductos = detalle
     ? detalle.items.reduce((suma, item) => suma + item.subtotal, 0)
     : 0;
@@ -166,7 +202,7 @@ export default function PedidosPage() {
     : false;
 
   return (
-    <div>
+    <section className="dashboard-page">
       <h3 className="mb-3">Pedidos</h3>
 
       <div className="d-flex flex-wrap gap-2 mb-3">
@@ -242,7 +278,12 @@ export default function PedidosPage() {
                   </td>
                   <td>
                     {p.estado_pago ? (
-                      <span className={`badge text-capitalize ${CLASE_PAGO[p.estado_pago]}`}>{p.estado_pago}</span>
+                      <>
+                        <span className={`badge text-capitalize ${CLASE_PAGO[p.estado_pago] || 'bg-secondary'}`}>
+                          {p.estado_pago}
+                        </span>
+                        <div className="small text-muted text-capitalize">{p.metodo_pago}</div>
+                      </>
                     ) : (
                       <span className="badge bg-light text-dark">Sin pago</span>
                     )}
@@ -266,7 +307,7 @@ export default function PedidosPage() {
       {/* Ventana con el detalle del pedido */}
       {modalAbierto && (
         <>
-          <div className="modal d-block" tabIndex="-1">
+          <div className="modal d-block dashboard-modal" tabIndex="-1" role="dialog" aria-modal="true">
             <div className="modal-dialog modal-lg modal-dialog-scrollable">
               <div className="modal-content">
                 <form onSubmit={guardar}>
@@ -352,28 +393,74 @@ export default function PedidosPage() {
                         {detalle.pagos.length === 0 ? (
                           <p className="text-muted small">Este pedido todavía no tiene pagos registrados.</p>
                         ) : (
-                          <ul className="list-group mb-3">
-                            {detalle.pagos.map((pago) => (
-                              <li key={pago.id_pago} className="list-group-item d-flex justify-content-between align-items-center">
-                                <span className="text-capitalize">
-                                  {pago.metodo_pago}
-                                  {pago.referencia_pago && (
-                                    <span className="small text-muted"> · ref. {pago.referencia_pago}</span>
-                                  )}
-                                </span>
-                                <span>
-                                  {formatoPesos.format(pago.monto)}{' '}
-                                  <span className={`badge text-capitalize ${CLASE_PAGO[pago.estado]}`}>{pago.estado}</span>
-                                </span>
-                              </li>
-                            ))}
-                          </ul>
+                          <>
+                            <ul className="list-group mb-3">
+                              {detalle.pagos.map((pago) => (
+                                <li key={pago.id_pago} className="list-group-item d-flex justify-content-between align-items-center gap-2">
+                                  <span className="text-capitalize">
+                                    {pago.metodo_pago}
+                                    {pago.referencia_pago && (
+                                      <span className="d-block small text-muted">Ref. {pago.referencia_pago}</span>
+                                    )}
+                                  </span>
+                                  <span className="text-end">
+                                    {formatoPesos.format(pago.monto)}{' '}
+                                    <span className={`badge text-capitalize ${CLASE_PAGO[pago.estado] || 'bg-secondary'}`}>
+                                      {pago.estado}
+                                    </span>
+                                    {pago.fecha_pago && (
+                                      <span className="d-block small text-muted">{formatoFecha(pago.fecha_pago)}</span>
+                                    )}
+                                  </span>
+                                </li>
+                              ))}
+                            </ul>
+
+                            {pagoActual?.estado === 'pendiente' && pagoActual.metodo_pago === 'efectivo' && (
+                              <div className="alert alert-info py-2 small">
+                                El pago en efectivo se marcará aprobado cuando el repartidor confirme la entrega.
+                              </div>
+                            )}
+                            {pagoActual?.estado === 'pendiente' && pagoActual.metodo_pago !== 'efectivo' && (
+                              <div className="payment-review-box">
+                                <p>
+                                  Verifica el pago fuera de la tienda antes de aprobarlo. Al aprobar,
+                                  se asigna automáticamente el personal activo disponible. Al rechazarlo,
+                                  se cancela el pedido y se devuelve el inventario.
+                                </p>
+                                <div className="d-flex flex-wrap gap-2">
+                                  <button
+                                    type="button"
+                                    className="btn btn-success"
+                                    onClick={() => revisarPago('aprobado')}
+                                    disabled={guardandoPago}
+                                  >
+                                    <i className="bi bi-check-circle me-1"></i>
+                                    {guardandoPago ? 'Guardando...' : 'Confirmar pago recibido'}
+                                  </button>
+                                  <button
+                                    type="button"
+                                    className="btn btn-outline-danger"
+                                    onClick={() => revisarPago('rechazado')}
+                                    disabled={guardandoPago}
+                                  >
+                                    Rechazar pago
+                                  </button>
+                                </div>
+                              </div>
+                            )}
+                          </>
                         )}
 
                         <h6>Gestión del pedido</h6>
                         {cerrado && (
                           <div className="alert alert-secondary py-2">
                             Este pedido está {infoEstado(detalle.pedido.estado).texto.toLowerCase()} y ya no se puede modificar.
+                          </div>
+                        )}
+                        {!puedeProcesar && !cerrado && (
+                          <div className="alert alert-warning py-2 small">
+                            Confirma el pago antes de asignar al pastelero y al repartidor o avanzar el pedido.
                           </div>
                         )}
                         <div className="row g-3">
@@ -384,7 +471,7 @@ export default function PedidosPage() {
                               className="form-select"
                               value={formulario.estado}
                               onChange={manejarCambio}
-                              disabled={cerrado}
+                              disabled={cerrado || !puedeProcesar}
                             >
                               {ESTADOS.map((e) => (
                                 <option key={e.valor} value={e.valor}>{e.texto}</option>
@@ -399,7 +486,7 @@ export default function PedidosPage() {
                               className="form-select"
                               value={formulario.id_pastelero}
                               onChange={manejarCambio}
-                              disabled={cerrado}
+                              disabled={cerrado || !puedeProcesar}
                             >
                               <option value="">Sin asignar</option>
                               {pasteleros.map((u) => (
@@ -417,7 +504,7 @@ export default function PedidosPage() {
                               className="form-select"
                               value={formulario.id_repartidor}
                               onChange={manejarCambio}
-                              disabled={cerrado}
+                              disabled={cerrado || !puedeProcesar}
                             >
                               <option value="">Sin asignar</option>
                               {repartidores.map((u) => (
@@ -437,7 +524,11 @@ export default function PedidosPage() {
                       Cerrar
                     </button>
                     {detalle && !cerrado && (
-                      <button type="submit" className="btn btn-primary" disabled={guardando}>
+                      <button
+                        type="submit"
+                        className="btn btn-primary"
+                        disabled={guardando || !puedeProcesar}
+                      >
                         {guardando ? 'Guardando...' : 'Guardar cambios'}
                       </button>
                     )}
@@ -449,6 +540,6 @@ export default function PedidosPage() {
           <div className="modal-backdrop show"></div>
         </>
       )}
-    </div>
+    </section>
   );
 }

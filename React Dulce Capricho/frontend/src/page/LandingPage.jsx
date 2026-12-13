@@ -71,7 +71,9 @@ export default function LandingPage() {
       <header className="store-header">
         <div className="store-header-inner">
           <Link className="store-brand" to="/" onClick={cerrarMenu} aria-label="Dulce Capricho, inicio">
-            <span className="store-brand-mark"><i className="bi bi-cake2-fill"></i></span>
+            <span className="store-brand-mark">
+              <img className="brand-logo-image" src="/logo-dulce-capricho.png" alt="" />
+            </span>
             <span className="store-brand-copy">
               <strong>Dulce Capricho</strong>
               <small>Repostería con cariño</small>
@@ -306,7 +308,9 @@ export default function LandingPage() {
 
       <footer className="store-footer">
         <Link className="store-brand footer-brand" to="/">
-          <span className="store-brand-mark"><i className="bi bi-cake2-fill"></i></span>
+          <span className="store-brand-mark">
+            <img className="brand-logo-image" src="/logo-dulce-capricho.png" alt="" />
+          </span>
           <span className="store-brand-copy">
             <strong>Dulce Capricho</strong>
             <small>Repostería con cariño</small>

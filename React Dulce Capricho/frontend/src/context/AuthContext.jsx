@@ -10,7 +10,7 @@
 //estado local del componente
 import { createContext, useContext, useEffect, useState } from 'react';
 //Funcion que llama al backend para validar email/password
-import { iniciarSesion } from '../api/authService';
+import { iniciarSesion, registrarCuenta } from '../api/authService';
 
 //1) creamos el contexto (una especioa de caja compartida)
 const AuthContext = createContext(null);
@@ -45,7 +45,7 @@ setCargando(false);
 async function login(email, password) {
     //puede lanzar un error (por ejemplo credenciales invalidas)
     //dejamos que LoginPage lo capture con try/catch para mostrar el mensaje
-const { token, usuario: usuarioRecibido } = await iniciarSesion (email, password)
+const { token, usuario: usuarioRecibido } = await iniciarSesion (email.trim().toLowerCase(), password)
 
 // Guardamos la sesion en el localStorage para que sobreviva a un F5
 localStorage.setItem('token',token);
@@ -54,6 +54,18 @@ localStorage.setItem('usuario',JSON.stringify (usuarioRecibido));
 //Actualizamos el estado en memoria para la UI reacciones al instante
 setUsuario(usuarioRecibido)
 return usuarioRecibido;
+}
+
+async function registrar(datos) {
+    const { token, usuario: usuarioRecibido } = await registrarCuenta({
+        ...datos,
+        email: datos.email.trim().toLowerCase(),
+    });
+
+    localStorage.setItem('token', token);
+    localStorage.setItem('usuario', JSON.stringify(usuarioRecibido));
+    setUsuario(usuarioRecibido);
+    return usuarioRecibido;
 }
 
 //Funcion de logout borra la sesion tant del localStorage como el estado
@@ -70,6 +82,7 @@ const value = {
     estaAutenticado: !!usuario,
 // convierte usuario (objeto o null) en true o false
     login,
+    registrar,
     logout,
 };
 

@@ -15,14 +15,6 @@ const ETIQUETAS_ESTADO = {
   entregado: 'Entregado',
 };
 
-const CLASE_ESTADO = {
-  pendiente: 'bg-secondary',
-  en_preparacion: 'bg-info text-dark',
-  listo: 'bg-primary',
-  enviado: 'bg-warning text-dark',
-  entregado: 'bg-success',
-};
-
 function formatoFecha(valor) {
   return valor
     ? new Date(valor).toLocaleString('es-CO', { dateStyle: 'medium', timeStyle: 'short' })
@@ -33,19 +25,31 @@ export default function PedidosAsignadosPage({ rol }) {
   const esPastelero = rol === 'pastelero';
   const [pedidos, setPedidos] = useState([]);
   const [cargando, setCargando] = useState(true);
+  const [actualizando, setActualizando] = useState(false);
   const [guardandoId, setGuardandoId] = useState(null);
   const [error, setError] = useState('');
+  const [exito, setExito] = useState('');
   const [detalle, setDetalle] = useState(null);
   const [cargandoDetalle, setCargandoDetalle] = useState(false);
+  const [filtro, setFiltro] = useState('todos');
+  const [busqueda, setBusqueda] = useState('');
 
-  async function cargarPedidos() {
+  async function cargarPedidos(mostrarConfirmacion = false) {
+    if (mostrarConfirmacion) {
+      setActualizando(true);
+      setExito('');
+    }
+
     try {
       setError('');
       setPedidos(await listarPedidos());
+      if (mostrarConfirmacion) setExito('Los pedidos se actualizaron correctamente.');
     } catch (err) {
       setError(err.response?.data?.mensaje || 'No se pudieron cargar los pedidos asignados');
+      if (mostrarConfirmacion) setExito('');
     } finally {
       setCargando(false);
+      if (mostrarConfirmacion) setActualizando(false);
     }
   }
 
@@ -107,84 +111,175 @@ export default function PedidosAsignadosPage({ rol }) {
     return null;
   }
 
+  const estadosPorAtender = esPastelero
+    ? ['pendiente', 'en_preparacion']
+    : ['listo', 'enviado'];
+  const estadosFinalizados = esPastelero
+    ? ['listo', 'enviado', 'entregado']
+    : ['entregado'];
+  const pendientes = pedidos.filter((pedido) => estadosPorAtender.includes(pedido.estado));
+  const finalizados = pedidos.filter((pedido) => estadosFinalizados.includes(pedido.estado));
+  const textoBusqueda = busqueda.trim().toLowerCase();
+  const pedidosFiltrados = pedidos.filter((pedido) => {
+    const coincideFiltro = filtro === 'todos'
+      || (filtro === 'pendientes' && estadosPorAtender.includes(pedido.estado))
+      || (filtro === 'finalizados' && estadosFinalizados.includes(pedido.estado));
+    const coincideTexto = String(pedido.id_pedido).includes(textoBusqueda)
+      || pedido.cliente.toLowerCase().includes(textoBusqueda);
+    return coincideFiltro && coincideTexto;
+  });
+
   return (
-    <div>
-      <div className="d-flex justify-content-between align-items-center flex-wrap gap-2 mb-3">
+    <section className="dashboard-page team-orders-page">
+      <div className="dashboard-welcome work-welcome">
         <div>
-          <h3 className="mb-1">{esPastelero ? 'Pedidos de producción' : 'Mis entregas'}</h3>
-          <p className="text-muted mb-0">
+          <span className="dashboard-eyebrow">
+            <i className={`bi ${esPastelero ? 'bi-stars' : 'bi-geo-alt'}`}></i>
+            {esPastelero ? ' EL ARTE DE PREPARAR' : ' RUTA DE ENTREGA'}
+          </span>
+          <h2>{esPastelero ? 'Cada pedido empieza con tus manos.' : 'Cada entrega lleva un momento feliz.'}</h2>
+          <p>
             {esPastelero
-              ? 'Prepara los pedidos asignados y actualiza su avance.'
-              : 'Consulta las direcciones y confirma cada entrega.'}
+              ? 'Revisa tus pedidos, prepara cada detalle y comparte su avance.'
+              : 'Consulta las direcciones asignadas y mantén a cada cliente al tanto.'}
           </p>
         </div>
-        <button className="btn btn-outline-primary" onClick={cargarPedidos}>
-          <i className="bi bi-arrow-clockwise me-1"></i>Actualizar
+        <button
+          className="dashboard-refresh"
+          onClick={() => cargarPedidos(true)}
+          disabled={cargando || actualizando}
+        >
+          <i className={`bi ${cargando || actualizando ? 'bi-arrow-repeat' : 'bi-arrow-clockwise'}`}></i>
+          {cargando || actualizando ? 'Actualizando...' : 'Actualizar pedidos'}
         </button>
       </div>
 
       {error && <div className="alert alert-danger">{error}</div>}
+      {exito && <div className="alert alert-success" role="status">{exito}</div>}
 
-      {cargando ? (
-        <div className="text-center text-muted py-5">Cargando pedidos...</div>
-      ) : pedidos.length === 0 ? (
-        <div className="card border-0 shadow-sm">
-          <div className="card-body text-center py-5">
-            <i className={`bi ${esPastelero ? 'bi-cake2' : 'bi-bicycle'} fs-1 text-primary`}></i>
-            <p className="mt-2 mb-0">No tienes pedidos asignados por ahora.</p>
-          </div>
+      <div className="work-metrics dashboard-metrics">
+        <div className="dashboard-metric-card">
+          <span className="dashboard-metric-icon rose"><i className={`bi ${esPastelero ? 'bi-clipboard2-heart' : 'bi-box-seam'}`}></i></span>
+          <span className="dashboard-metric-copy"><span>Pedidos asignados</span><strong>{pedidos.length}</strong><small>En tu bandeja de trabajo</small></span>
         </div>
-      ) : (
-        <div className="row g-3">
-          {pedidos.map((pedido) => {
-            const accion = accionPara(pedido);
-            return (
-              <div className="col-12 col-xl-6" key={pedido.id_pedido}>
-                <article className="card h-100 border-0 shadow-sm">
-                  <div className="card-body">
-                    <div className="d-flex justify-content-between align-items-start gap-2">
-                      <div>
-                        <h5 className="mb-1">Pedido #{pedido.id_pedido}</h5>
-                        <div className="small text-muted">{formatoFecha(pedido.fecha_pedido)}</div>
-                      </div>
-                      <span className={`badge ${CLASE_ESTADO[pedido.estado] || 'bg-secondary'}`}>
-                        {ETIQUETAS_ESTADO[pedido.estado] || pedido.estado}
-                      </span>
+        <div className="dashboard-metric-card">
+          <span className="dashboard-metric-icon peach"><i className="bi bi-hourglass-split"></i></span>
+          <span className="dashboard-metric-copy"><span>Por atender</span><strong>{pendientes.length}</strong><small>Requieren tu atención</small></span>
+        </div>
+        <div className="dashboard-metric-card">
+          <span className="dashboard-metric-icon sage"><i className="bi bi-check2-circle"></i></span>
+          <span className="dashboard-metric-copy"><span>Completados</span><strong>{finalizados.length}</strong><small>Avances realizados</small></span>
+        </div>
+      </div>
+
+      <div className="dashboard-panel work-orders-panel">
+        <div className="work-orders-toolbar">
+          <div className="work-order-filters" role="group" aria-label="Filtrar pedidos">
+            {[
+              ['todos', `Todos (${pedidos.length})`],
+              ['pendientes', `Por atender (${pendientes.length})`],
+              ['finalizados', `Completados (${finalizados.length})`],
+            ].map(([valor, texto]) => (
+              <button
+                type="button"
+                key={valor}
+                className={`work-filter-button${filtro === valor ? ' active' : ''}`}
+                onClick={() => setFiltro(valor)}
+              >
+                {texto}
+              </button>
+            ))}
+          </div>
+          <label className="work-orders-search">
+            <i className="bi bi-search" aria-hidden="true"></i>
+            <input
+              type="search"
+              placeholder="Buscar pedido o cliente"
+              value={busqueda}
+              onChange={(evento) => setBusqueda(evento.target.value)}
+            />
+          </label>
+        </div>
+
+        {cargando ? (
+          <div className="dashboard-empty-state">
+            <span className="dashboard-empty-icon"><i className="bi bi-arrow-repeat"></i></span>
+            <strong>Cargando tus pedidos...</strong>
+          </div>
+        ) : pedidosFiltrados.length === 0 ? (
+          <div className="dashboard-empty-state">
+            <span className="dashboard-empty-icon"><i className={`bi ${esPastelero ? 'bi-cake2' : 'bi-bicycle'}`}></i></span>
+            <strong>{pedidos.length ? 'No encontramos pedidos con ese filtro.' : 'Tu bandeja está al día.'}</strong>
+            <span>{pedidos.length ? 'Prueba con otro estado o término de búsqueda.' : 'Cuando te asignen un pedido, aparecerá aquí.'}</span>
+          </div>
+        ) : (
+          <div className="work-order-grid">
+            {pedidosFiltrados.map((pedido) => {
+              const accion = accionPara(pedido);
+              const esperandoPreparacion = !esPastelero
+                && ['pendiente', 'en_preparacion'].includes(pedido.estado);
+              const avance = esPastelero
+                ? { pendiente: 0, en_preparacion: 52, listo: 100, enviado: 100, entregado: 100 }[pedido.estado] || 0
+                : { listo: 0, enviado: 52, entregado: 100 }[pedido.estado] || 0;
+              return (
+                <article className="work-order-card" key={pedido.id_pedido}>
+                  <div className="work-order-card-heading">
+                    <div>
+                      <span className="work-order-number">PEDIDO #{pedido.id_pedido}</span>
+                      <h3>{pedido.cliente}</h3>
                     </div>
-                    <hr />
-                    <dl className="row mb-3">
-                      <dt className="col-sm-4">Cliente</dt>
-                      <dd className="col-sm-8">{pedido.cliente}</dd>
-                      <dt className="col-sm-4">Dirección</dt>
-                      <dd className="col-sm-8">{pedido.direccion_entrega}</dd>
-                      <dt className="col-sm-4">Pedido</dt>
-                      <dd className="col-sm-8">{pedido.unidades} unidades · {formatoPesos.format(pedido.total)}</dd>
-                    </dl>
-                    <div className="d-flex flex-wrap gap-2">
-                      <button className="btn btn-outline-primary btn-sm" onClick={() => verDetalle(pedido.id_pedido)}>
-                        <i className="bi bi-eye me-1"></i>Ver productos
-                      </button>
-                      {accion && (
-                        <button
-                          className="btn btn-primary btn-sm"
-                          onClick={() => avanzar(pedido)}
-                          disabled={guardandoId === pedido.id_pedido}
-                        >
-                          {guardandoId === pedido.id_pedido ? 'Actualizando...' : accion[1]}
-                        </button>
-                      )}
+                    <span className={`dashboard-order-status status-${pedido.estado}`}>
+                      {ETIQUETAS_ESTADO[pedido.estado] || pedido.estado}
+                    </span>
+                  </div>
+                  <div className="work-order-date"><i className="bi bi-clock"></i>{formatoFecha(pedido.fecha_pedido)}</div>
+
+                  <div className="work-order-progress" aria-label={`Avance del pedido: ${avance}%`}>
+                    <div><span style={{ width: `${avance}%` }}></span></div>
+                    <small>{esPastelero ? 'Preparación' : 'Entrega'} · {avance}%</small>
+                  </div>
+
+                  <div className="work-order-details">
+                    <div className="work-order-address">
+                      <span className="work-order-detail-icon"><i className="bi bi-geo-alt"></i></span>
+                      <span><small>Dirección de entrega</small><strong>{pedido.direccion_entrega}</strong></span>
+                    </div>
+                    <div className="work-order-summary">
+                      <span><i className="bi bi-box"></i>{pedido.unidades} {pedido.unidades === 1 ? 'unidad' : 'unidades'}</span>
+                      <strong>{formatoPesos.format(pedido.total)}</strong>
                     </div>
                   </div>
+
+                  <div className="work-order-actions">
+                    <button className="work-secondary-button" onClick={() => verDetalle(pedido.id_pedido)}>
+                      <i className="bi bi-card-list"></i> Ver productos
+                    </button>
+                    {accion ? (
+                      <button
+                        className="work-primary-button"
+                        onClick={() => avanzar(pedido)}
+                        disabled={guardandoId === pedido.id_pedido}
+                      >
+                        {guardandoId === pedido.id_pedido ? 'Actualizando...' : accion[1]}
+                        <i className={`bi ${esPastelero ? 'bi-arrow-right' : 'bi-arrow-up-right'}`}></i>
+                      </button>
+                    ) : (
+                      <span className={`work-complete-label${esperandoPreparacion ? ' work-waiting-label' : ''}`}>
+                        <i className={`bi ${esperandoPreparacion ? 'bi-hourglass-split' : 'bi-check-circle-fill'}`}></i>
+                        {esperandoPreparacion ? 'Esperando preparación' : 'Tarea completada'}
+                      </span>
+                    )}
+                  </div>
                 </article>
-              </div>
-            );
-          })}
-        </div>
-      )}
+              );
+            })}
+          </div>
+        )}
+      </div>
 
       {(detalle || cargandoDetalle) && (
         <>
-          <div className="modal d-block" tabIndex="-1">
+          <div className="modal d-block work-order-modal" tabIndex="-1">
             <div className="modal-dialog modal-lg modal-dialog-scrollable">
               <div className="modal-content">
                 <div className="modal-header">
@@ -227,6 +322,6 @@ export default function PedidosAsignadosPage({ rol }) {
           <div className="modal-backdrop show"></div>
         </>
       )}
-    </div>
+    </section>
   );
 }

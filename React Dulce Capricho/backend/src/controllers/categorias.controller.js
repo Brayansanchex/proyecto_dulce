@@ -87,7 +87,11 @@ async function actualizar(req, res) {
     );
 
     if (resultado.affectedRows === 0) {
-      return res.status(404).json({ mensaje: 'Categoria no encontrada' });
+      const [existente] = await pool.query(
+        'SELECT id_categoria FROM categorias WHERE id_categoria = ?',
+        [req.params.id]
+      );
+      if (!existente.length) return res.status(404).json({ mensaje: 'Categoria no encontrada' });
     }
     return res.json({ mensaje: 'Categoria actualizada' });
   } catch (error) {
@@ -111,7 +115,11 @@ async function cambiarEstado(req, res) {
     );
 
     if (resultado.affectedRows === 0) {
-      return res.status(404).json({ mensaje: 'Categoria no encontrada' });
+      const [existente] = await pool.query(
+        'SELECT id_categoria FROM categorias WHERE id_categoria = ?',
+        [req.params.id]
+      );
+      if (!existente.length) return res.status(404).json({ mensaje: 'Categoria no encontrada' });
     }
     return res.json({ mensaje: `Categoria marcada como ${estado}` });
   } catch (error) {
@@ -120,4 +128,57 @@ async function cambiarEstado(req, res) {
   }
 }
 
-module.exports = { listar, crear, actualizar, cambiarEstado };
+// DELETE /api/categorias/:id: borra categorias vacias y archiva las que tienen productos
+async function eliminar(req, res) {
+  const id = Number(req.params.id);
+  if (!Number.isInteger(id) || id < 1) {
+    return res.status(400).json({ mensaje: 'El identificador de la categoria no es valido' });
+  }
+
+  const conexion = await pool.getConnection();
+  let transaccionIniciada = false;
+  try {
+    await conexion.beginTransaction();
+    transaccionIniciada = true;
+
+    const [categorias] = await conexion.query(
+      'SELECT id_categoria FROM categorias WHERE id_categoria = ? FOR UPDATE',
+      [id]
+    );
+    if (!categorias.length) {
+      await conexion.rollback();
+      transaccionIniciada = false;
+      return res.status(404).json({ mensaje: 'Categoria no encontrada' });
+    }
+
+    const [productos] = await conexion.query(
+      'SELECT id_producto FROM productos WHERE id_categoria = ? LIMIT 1 FOR UPDATE',
+      [id]
+    );
+    if (productos.length) {
+      await conexion.query(
+        "UPDATE categorias SET estado = 'inactiva' WHERE id_categoria = ?",
+        [id]
+      );
+      await conexion.commit();
+      transaccionIniciada = false;
+      return res.json({
+        mensaje: 'La categoria tiene productos y se desactivo para conservarlos',
+        archivada: true,
+      });
+    }
+
+    await conexion.query('DELETE FROM categorias WHERE id_categoria = ?', [id]);
+    await conexion.commit();
+    transaccionIniciada = false;
+    return res.json({ mensaje: 'Categoria eliminada', archivada: false });
+  } catch (error) {
+    if (transaccionIniciada) await conexion.rollback();
+    console.error('Error eliminando categoria:', error);
+    return res.status(500).json({ mensaje: 'No se pudo eliminar la categoria' });
+  } finally {
+    conexion.release();
+  }
+}
+
+module.exports = { listar, crear, actualizar, cambiarEstado, eliminar };
