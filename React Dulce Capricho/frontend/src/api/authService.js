@@ -16,6 +16,12 @@ export async function iniciarSesion(email, password) {
     return respuesta.data;
 }
 
+// Crea una cuenta pública de cliente y devuelve su sesión inicial
+export async function registrarCuenta(datos) {
+    const respuesta = await axiosClient.post('/auth/registro', datos);
+    return respuesta.data;
+}
+
 //pide al bacjend los datos del susuario dueño del token actual
 //sirve por ejemplo para validar la sesion cuando se recarga la pagina
 export async function obtenerPerfil() {

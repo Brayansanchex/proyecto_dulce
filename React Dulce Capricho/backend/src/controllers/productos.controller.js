@@ -1,4 +1,5 @@
 const pool = require('../config/db');
+const { toppingsCatalogo } = require('../data/catalogoNormalizado');
 
 // Valores permitidos segun el ENUM de la tabla productos
 const ESTADOS = ['disponible', 'agotado', 'inactivo'];
@@ -70,6 +71,10 @@ async function listarCatalogo(req, res) {
   }
 }
 
+function listarToppings(req, res) {
+  return res.json(toppingsCatalogo);
+}
+
 // POST /api/productos
 async function crear(req, res) {
   const errorValidacion = validarProducto(req.body);
@@ -128,7 +133,11 @@ async function actualizar(req, res) {
     );
 
     if (resultado.affectedRows === 0) {
-      return res.status(404).json({ mensaje: 'Producto no encontrado' });
+      const [existente] = await pool.query(
+        'SELECT id_producto FROM productos WHERE id_producto = ?',
+        [req.params.id]
+      );
+      if (!existente.length) return res.status(404).json({ mensaje: 'Producto no encontrado' });
     }
     return res.json({ mensaje: 'Producto actualizado' });
   } catch (error) {
@@ -155,7 +164,11 @@ async function cambiarEstado(req, res) {
     );
 
     if (resultado.affectedRows === 0) {
-      return res.status(404).json({ mensaje: 'Producto no encontrado' });
+      const [existente] = await pool.query(
+        'SELECT id_producto FROM productos WHERE id_producto = ?',
+        [req.params.id]
+      );
+      if (!existente.length) return res.status(404).json({ mensaje: 'Producto no encontrado' });
     }
     return res.json({ mensaje: `Producto marcado como ${estado}` });
   } catch (error) {
@@ -164,4 +177,57 @@ async function cambiarEstado(req, res) {
   }
 }
 
-module.exports = { listar, listarCatalogo, crear, actualizar, cambiarEstado };
+// DELETE /api/productos/:id: borra si no hay historial; de lo contrario lo archiva
+async function eliminar(req, res) {
+  const id = Number(req.params.id);
+  if (!Number.isInteger(id) || id < 1) {
+    return res.status(400).json({ mensaje: 'El identificador del producto no es valido' });
+  }
+
+  const conexion = await pool.getConnection();
+  let transaccionIniciada = false;
+  try {
+    await conexion.beginTransaction();
+    transaccionIniciada = true;
+
+    const [productos] = await conexion.query(
+      'SELECT id_producto FROM productos WHERE id_producto = ? FOR UPDATE',
+      [id]
+    );
+    if (!productos.length) {
+      await conexion.rollback();
+      transaccionIniciada = false;
+      return res.status(404).json({ mensaje: 'Producto no encontrado' });
+    }
+
+    const [referencias] = await conexion.query(
+      'SELECT id_detalle_carrito FROM detalle_carrito WHERE id_producto = ? LIMIT 1 FOR UPDATE',
+      [id]
+    );
+    if (referencias.length) {
+      await conexion.query(
+        "UPDATE productos SET estado = 'inactivo' WHERE id_producto = ?",
+        [id]
+      );
+      await conexion.commit();
+      transaccionIniciada = false;
+      return res.json({
+        mensaje: 'El producto tiene historial de pedidos y se desactivo para conservarlo',
+        archivado: true,
+      });
+    }
+
+    await conexion.query('DELETE FROM productos WHERE id_producto = ?', [id]);
+    await conexion.commit();
+    transaccionIniciada = false;
+    return res.json({ mensaje: 'Producto eliminado', archivado: false });
+  } catch (error) {
+    if (transaccionIniciada) await conexion.rollback();
+    console.error('Error eliminando producto:', error);
+    return res.status(500).json({ mensaje: 'No se pudo eliminar el producto' });
+  } finally {
+    conexion.release();
+  }
+}
+
+module.exports = { listar, listarCatalogo, listarToppings, crear, actualizar, cambiarEstado, eliminar };

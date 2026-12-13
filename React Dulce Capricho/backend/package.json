@@ -5,7 +5,8 @@
     "main": "src/server.js",
   "scripts": {
     "dev": "node --watch src/server.js",
-    "seed": "node seed.js"
+    "seed": "node seed.js",
+    "seed:catalogo": "node seedCatalogo.js"
   },
   "keywords": [],
   "author": "",

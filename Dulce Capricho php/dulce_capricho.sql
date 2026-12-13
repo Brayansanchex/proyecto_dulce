@@ -118,7 +118,7 @@ CREATE TABLE `pagos` (
   `metodo_pago` enum('efectivo','transferencia','tarjeta','pasarela') NOT NULL,
   `referencia_pago` varchar(120) DEFAULT NULL,
   `monto` decimal(10,2) NOT NULL,
-  `estado` enum('pendiente','aprobado','rechazado','reembolsado') NOT NULL DEFAULT 'pendiente',
+  `estado` enum('pendiente','aprobado','rechazado','reembolsado','cancelado') NOT NULL DEFAULT 'pendiente',
   `fecha_pago` datetime DEFAULT NULL
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
@@ -192,6 +192,7 @@ CREATE TABLE `usuarios` (
   `id_usuario` int(11) NOT NULL,
   `nombre` varchar(100) NOT NULL,
   `apellido` varchar(100) NOT NULL,
+  `fecha_nacimiento` date DEFAULT NULL,
   `tipo_documento` varchar(30) DEFAULT NULL,
   `numero_documento` varchar(30) DEFAULT NULL,
   `telefono` varchar(20) DEFAULT NULL,
@@ -202,6 +203,23 @@ CREATE TABLE `usuarios` (
   `rol` enum('admin','cliente','pastelero','repartidor') NOT NULL DEFAULT 'cliente',
   `estado` enum('activo','inactivo') NOT NULL DEFAULT 'activo',
   `fecha_registro` datetime NOT NULL DEFAULT current_timestamp()
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+--
+-- Estructura de tabla para la tabla `pqrs`
+--
+
+CREATE TABLE `pqrs` (
+  `id_pqrs` int(11) NOT NULL,
+  `id_usuario` int(11) NOT NULL,
+  `id_pedido` int(11) DEFAULT NULL,
+  `tipo` enum('peticion','queja','reclamo','sugerencia') NOT NULL,
+  `asunto` varchar(120) NOT NULL,
+  `descripcion` text NOT NULL,
+  `estado` enum('pendiente','en_revision','respondida','cerrada','eliminada') NOT NULL DEFAULT 'pendiente',
+  `respuesta` text DEFAULT NULL,
+  `fecha_creacion` datetime NOT NULL DEFAULT current_timestamp(),
+  `fecha_actualizacion` datetime NOT NULL DEFAULT current_timestamp() ON UPDATE current_timestamp()
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
 --
@@ -253,6 +271,15 @@ ALTER TABLE `facturas`
 ALTER TABLE `pagos`
   ADD PRIMARY KEY (`id_pago`),
   ADD KEY `fk_pagos_pedido` (`id_pedido`);
+
+--
+-- Índices para la tabla `pqrs`
+--
+ALTER TABLE `pqrs`
+  ADD PRIMARY KEY (`id_pqrs`),
+  ADD KEY `idx_pqrs_usuario_fecha` (`id_usuario`,`fecha_creacion`),
+  ADD KEY `idx_pqrs_estado_fecha` (`estado`,`fecha_actualizacion`),
+  ADD KEY `idx_pqrs_pedido` (`id_pedido`);
 
 --
 -- Indices de la tabla `pedidos`
@@ -314,6 +341,12 @@ ALTER TABLE `pagos`
   MODIFY `id_pago` int(11) NOT NULL AUTO_INCREMENT, AUTO_INCREMENT=2;
 
 --
+-- AUTO_INCREMENT de la tabla `pqrs`
+--
+ALTER TABLE `pqrs`
+  MODIFY `id_pqrs` int(11) NOT NULL AUTO_INCREMENT;
+
+--
 -- AUTO_INCREMENT de la tabla `pedidos`
 --
 ALTER TABLE `pedidos`
@@ -359,6 +392,13 @@ ALTER TABLE `facturas`
 --
 ALTER TABLE `pagos`
   ADD CONSTRAINT `fk_pagos_pedido` FOREIGN KEY (`id_pedido`) REFERENCES `pedidos` (`id_pedido`) ON UPDATE CASCADE;
+
+--
+-- Filtros para la tabla `pqrs`
+--
+ALTER TABLE `pqrs`
+  ADD CONSTRAINT `fk_pqrs_usuario` FOREIGN KEY (`id_usuario`) REFERENCES `usuarios` (`id_usuario`) ON UPDATE CASCADE,
+  ADD CONSTRAINT `fk_pqrs_pedido` FOREIGN KEY (`id_pedido`) REFERENCES `pedidos` (`id_pedido`) ON DELETE SET NULL ON UPDATE CASCADE;
 
 --
 -- Filtros para la tabla `pedidos`

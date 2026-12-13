@@ -17,6 +17,7 @@ const productosRoutes = require('./routes/productos.routes');
 const categoriasRoutes = require('./routes/categorias.routes');
 const usuariosRoutes = require('./routes/usuarios.routes');
 const pedidosRoutes = require('./routes/pedidos.routes');
+const pqrsRoutes = require('./routes/pqrs.routes');
 
 //creamos la aplicacion express
 const app = express();
@@ -40,6 +41,7 @@ app.use('/api/productos', productosRoutes);
 app.use('/api/categorias', categoriasRoutes);
 app.use('/api/usuarios', usuariosRoutes);
 app.use('/api/pedidos', pedidosRoutes);
+app.use('/api/pqrs', pqrsRoutes);
 
 //middleware para rutas que no existen (404)
 app.use((req, res) => {

@@ -171,7 +171,11 @@ async function actualizar(req, res) {
     );
 
     if (resultado.affectedRows === 0) {
-      return res.status(404).json({ mensaje: 'Usuario no encontrado' });
+      const [existente] = await pool.query(
+        'SELECT id_usuario FROM usuarios WHERE id_usuario = ?',
+        [id]
+      );
+      if (!existente.length) return res.status(404).json({ mensaje: 'Usuario no encontrado' });
     }
     return res.json({ mensaje: 'Usuario actualizado' });
   } catch (error) {
@@ -202,7 +206,11 @@ async function cambiarEstado(req, res) {
     );
 
     if (resultado.affectedRows === 0) {
-      return res.status(404).json({ mensaje: 'Usuario no encontrado' });
+      const [existente] = await pool.query(
+        'SELECT id_usuario FROM usuarios WHERE id_usuario = ?',
+        [id]
+      );
+      if (!existente.length) return res.status(404).json({ mensaje: 'Usuario no encontrado' });
     }
     return res.json({ mensaje: `Usuario marcado como ${estado}` });
   } catch (error) {

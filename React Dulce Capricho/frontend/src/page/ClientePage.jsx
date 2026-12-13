@@ -1,8 +1,14 @@
 import { useEffect, useMemo, useState } from 'react';
-import { Link, useNavigate, useSearchParams } from 'react-router-dom';
-import { crearPedido, listarPedidos, obtenerPedido } from '../api/pedidosService';
-import { listarCatalogo } from '../api/productosService';
+import { Link, useLocation, useNavigate, useSearchParams } from 'react-router-dom';
+import {
+  cancelarPedido as cancelarPedidoServicio,
+  crearPedido,
+  listarPedidos,
+  obtenerPedido,
+} from '../api/pedidosService';
+import { listarCatalogo, listarToppings } from '../api/productosService';
 import { useAuth } from '../context/AuthContext.jsx';
+import PqrsClientePage from './PqrsClientePage.jsx';
 
 const COSTO_ENVIO = 5000;
 const formatoPesos = new Intl.NumberFormat('es-CO', {
@@ -73,6 +79,55 @@ function ProgresoPedido({ estado }) {
   );
 }
 
+function precioTopping(toppings, nombre) {
+  return Number(toppings.find((topping) => topping.nombre === nombre)?.precio || 0);
+}
+
+function CampoPersonalizacion({ campo, etiqueta, maxLength, valor, onChange, producto, toppings }) {
+  const tamanoDelProducto = campo === 'tamano'
+    ? producto?.nombre_producto.match(/\b(pequeño|mediano|grande)$/i)?.[1]
+    : null;
+
+  return (
+    <label className={campo === 'mensaje_personalizado' ? 'is-wide' : ''}>
+      <span>{etiqueta}</span>
+      {campo === 'topping' ? (
+        <select value={valor || ''} onChange={(evento) => onChange(evento.target.value)}>
+          <option value="">Sin topping</option>
+          {toppings.map((topping) => (
+            <option value={topping.nombre} key={topping.nombre}>
+              {topping.nombre} + {formatoPesos.format(topping.precio)}
+            </option>
+          ))}
+        </select>
+      ) : campo === 'mensaje_personalizado' ? (
+        <textarea
+          maxLength={maxLength}
+          rows="3"
+          placeholder="Escribe el mensaje para tu postre (opcional)"
+          value={valor || ''}
+          onChange={(evento) => onChange(evento.target.value)}
+        />
+      ) : (
+        <input
+          maxLength={maxLength}
+          placeholder={tamanoDelProducto ? '' : `Tu preferencia de ${etiqueta.toLocaleLowerCase('es-CO')} (opcional)`}
+          value={tamanoDelProducto || valor || ''}
+          readOnly={Boolean(tamanoDelProducto)}
+          onChange={(evento) => onChange(evento.target.value)}
+        />
+      )}
+      {campo === 'topping' && (
+        <small className="customer-topping-hint">
+          {valor
+            ? `Se suman ${formatoPesos.format(precioTopping(toppings, valor))} al precio por unidad.`
+            : 'Puedes elegir un topping o dejarlo sin agregado.'}
+        </small>
+      )}
+    </label>
+  );
+}
+
 function TarjetasProducto({ productos, onPersonalizar }) {
   if (productos.length === 0) {
     return (
@@ -126,14 +181,16 @@ function TarjetasProducto({ productos, onPersonalizar }) {
 
 export default function ClientePage() {
   const { usuario, logout } = useAuth();
+  const location = useLocation();
   const navigate = useNavigate();
   const [searchParams, setSearchParams] = useSearchParams();
   const seccionSolicitada = searchParams.get('seccion');
-  const seccion = ['catalogo', 'personalizar', 'pedidos'].includes(seccionSolicitada)
+  const seccion = ['catalogo', 'personalizar', 'pedidos', 'pqrs'].includes(seccionSolicitada)
     ? seccionSolicitada
     : 'inicio';
 
   const [productos, setProductos] = useState([]);
+  const [toppings, setToppings] = useState([]);
   const [pedidos, setPedidos] = useState([]);
   const [carrito, setCarrito] = useState([]);
   const [busqueda, setBusqueda] = useState('');
@@ -148,19 +205,27 @@ export default function ClientePage() {
   const [cantidad, setCantidad] = useState(1);
   const [direccion, setDireccion] = useState('');
   const [metodoPago, setMetodoPago] = useState('efectivo');
+  const [referenciaPago, setReferenciaPago] = useState('');
   const [comprando, setComprando] = useState(false);
   const [carritoAbierto, setCarritoAbierto] = useState(false);
   const [pedidoCreado, setPedidoCreado] = useState('');
+  const [cancelandoId, setCancelandoId] = useState(null);
   const [detalle, setDetalle] = useState(null);
   const [cargandoDetalle, setCargandoDetalle] = useState(false);
   const [menuAbierto, setMenuAbierto] = useState(false);
+  const [bienvenida, setBienvenida] = useState(location.state?.bienvenida || '');
 
   async function cargarDatos() {
     try {
       setError('');
-      const [listaProductos, listaPedidos] = await Promise.all([listarCatalogo(), listarPedidos()]);
+      const [listaProductos, listaPedidos, listaToppings] = await Promise.all([
+        listarCatalogo(),
+        listarPedidos(),
+        listarToppings(),
+      ]);
       setProductos(listaProductos);
       setPedidos(listaPedidos);
+      setToppings(listaToppings);
     } catch (err) {
       setError(err.response?.data?.mensaje || 'No se pudieron cargar la tienda y tus pedidos');
     } finally {
@@ -173,10 +238,15 @@ export default function ClientePage() {
 
     async function iniciar() {
       try {
-        const [listaProductos, listaPedidos] = await Promise.all([listarCatalogo(), listarPedidos()]);
+        const [listaProductos, listaPedidos, listaToppings] = await Promise.all([
+          listarCatalogo(),
+          listarPedidos(),
+          listarToppings(),
+        ]);
         if (activo) {
           setProductos(listaProductos);
           setPedidos(listaPedidos);
+          setToppings(listaToppings);
         }
       } catch (err) {
         if (activo) setError(err.response?.data?.mensaje || 'No se pudieron cargar la tienda y tus pedidos');
@@ -227,6 +297,8 @@ export default function ClientePage() {
   }
 
   function agregarProductoAlCarrito(producto, campos, cantidadProducto) {
+    const precioBase = Number(producto.precio);
+    const valorTopping = precioTopping(toppings, campos.topping);
     setCarrito((actual) => [
       ...actual,
       {
@@ -234,7 +306,9 @@ export default function ClientePage() {
         idLocal: `${Date.now()}-${Math.random()}`,
         id_producto: producto.id_producto,
         nombre_producto: producto.nombre_producto,
-        precio: producto.precio,
+        precioBase,
+        valorTopping,
+        precio: precioBase + valorTopping,
         stock: producto.stock,
         cantidad: Number(cantidadProducto),
       },
@@ -286,6 +360,7 @@ export default function ClientePage() {
       const resultado = await crearPedido({
         direccion_entrega: direccion,
         metodo_pago: metodoPago,
+        referencia_pago: referenciaPago,
         items: carrito.map(({ id_producto, cantidad: cantidadItem, ...campos }) => ({
           id_producto,
           cantidad: cantidadItem,
@@ -297,6 +372,7 @@ export default function ClientePage() {
       );
       setCarrito([]);
       setDireccion('');
+      setReferenciaPago('');
       setCarritoAbierto(false);
       await cargarDatos();
       irASeccion('pedidos');
@@ -319,6 +395,25 @@ export default function ClientePage() {
     }
   }
 
+  async function cancelarPedido(pedido) {
+    if (!window.confirm(`¿Cancelar el pedido #${pedido.id_pedido}? Se devolverán sus productos al inventario.`)) {
+      return;
+    }
+
+    setError('');
+    setPedidoCreado('');
+    setCancelandoId(pedido.id_pedido);
+    try {
+      await cancelarPedidoServicio(pedido.id_pedido);
+      setPedidoCreado(`El pedido #${pedido.id_pedido} fue cancelado. No se realizó ningún cobro.`);
+      await cargarDatos();
+    } catch (err) {
+      setError(err.response?.data?.mensaje || 'No se pudo cancelar el pedido');
+    } finally {
+      setCancelandoId(null);
+    }
+  }
+
   return (
     <div className="customer-storefront">
       <div className="announcement-bar">
@@ -327,10 +422,22 @@ export default function ClientePage() {
         <span className="announcement-sparkle">✦</span>
       </div>
 
+      {bienvenida && (
+        <div className="role-welcome-banner customer-role-welcome" role="status">
+          <i className="bi bi-stars"></i>
+          <span>{bienvenida}</span>
+          <button type="button" onClick={() => setBienvenida('')} aria-label="Cerrar bienvenida">
+            <i className="bi bi-x-lg"></i>
+          </button>
+        </div>
+      )}
+
       <header className="store-header">
         <div className="store-header-inner customer-header-inner">
           <Link className="store-brand" to="/cliente" onClick={() => irASeccion('inicio')} aria-label="Dulce Capricho, tienda">
-            <span className="store-brand-mark"><i className="bi bi-cake2-fill"></i></span>
+            <span className="store-brand-mark">
+              <img className="brand-logo-image" src="/logo-dulce-capricho.png" alt="" />
+            </span>
             <span className="store-brand-copy">
               <strong>Dulce Capricho</strong>
               <small>Repostería con cariño</small>
@@ -359,6 +466,9 @@ export default function ClientePage() {
             </button>
             <button type="button" className={seccion === 'pedidos' ? 'is-active' : ''} onClick={() => irASeccion('pedidos')}>
               Mis pedidos
+            </button>
+            <button type="button" className={seccion === 'pqrs' ? 'is-active' : ''} onClick={() => irASeccion('pqrs')}>
+              Ayuda y PQRS
             </button>
           </nav>
 
@@ -398,6 +508,8 @@ export default function ClientePage() {
             <button type="button" aria-label="Cerrar aviso" onClick={() => setPedidoCreado('')}><i className="bi bi-x-lg"></i></button>
           </div>
         )}
+
+        {seccion === 'pqrs' && <PqrsClientePage onVolver={() => irASeccion('inicio')} />}
 
         {seccion === 'inicio' && (
           <>
@@ -580,25 +692,16 @@ export default function ClientePage() {
 
                     <div className="customer-custom-fields">
                       {CAMPOS_PERSONALIZACION.map(([campo, etiqueta, maxLength]) => (
-                        <label className={campo === 'mensaje_personalizado' ? 'is-wide' : ''} key={campo}>
-                          <span>{etiqueta}</span>
-                          {campo === 'mensaje_personalizado' ? (
-                            <textarea
-                              maxLength={maxLength}
-                              rows="3"
-                              placeholder="Escribe el mensaje para tu postre (opcional)"
-                              value={camposFormulario[campo] || ''}
-                              onChange={(evento) => setCamposFormulario((anterior) => ({ ...anterior, [campo]: evento.target.value }))}
-                            />
-                          ) : (
-                            <input
-                              maxLength={maxLength}
-                              placeholder={`Tu preferencia de ${etiqueta.toLocaleLowerCase('es-CO')} (opcional)`}
-                              value={camposFormulario[campo] || ''}
-                              onChange={(evento) => setCamposFormulario((anterior) => ({ ...anterior, [campo]: evento.target.value }))}
-                            />
-                          )}
-                        </label>
+                        <CampoPersonalizacion
+                          key={campo}
+                          campo={campo}
+                          etiqueta={etiqueta}
+                          maxLength={maxLength}
+                          valor={camposFormulario[campo]}
+                          onChange={(valor) => setCamposFormulario((anterior) => ({ ...anterior, [campo]: valor }))}
+                          producto={productoFormulario}
+                          toppings={toppings}
+                        />
                       ))}
                     </div>
 
@@ -615,7 +718,10 @@ export default function ClientePage() {
                         />
                       </label>
                       <div className="customer-custom-submit">
-                        <span>Subtotal estimado <strong>{formatoPesos.format(productoFormulario.precio * cantidadFormulario)}</strong></span>
+                        <span>
+                          Subtotal estimado
+                          <strong>{formatoPesos.format((Number(productoFormulario.precio) + precioTopping(toppings, camposFormulario.topping)) * cantidadFormulario)}</strong>
+                        </span>
                         <button
                           type="submit"
                           className="store-primary-button"
@@ -702,9 +808,21 @@ export default function ClientePage() {
                         <small>Total del pedido</small>
                         <strong>{formatoPesos.format(pedido.total)}</strong>
                       </div>
-                      <button type="button" className="store-secondary-button" onClick={() => verDetalle(pedido.id_pedido)}>
-                        Ver detalle <i className="bi bi-arrow-right"></i>
-                      </button>
+                      <div className="customer-order-actions">
+                        <button type="button" className="store-secondary-button" onClick={() => verDetalle(pedido.id_pedido)}>
+                          Ver detalle <i className="bi bi-arrow-right"></i>
+                        </button>
+                        {pedido.estado === 'pendiente' && pedido.estado_pago === 'pendiente' && (
+                          <button
+                            type="button"
+                            className="store-secondary-button customer-order-cancel-button"
+                            onClick={() => cancelarPedido(pedido)}
+                            disabled={cancelandoId === pedido.id_pedido}
+                          >
+                            {cancelandoId === pedido.id_pedido ? 'Cancelando...' : 'Cancelar pedido'}
+                          </button>
+                        )}
+                      </div>
                     </div>
                     <div className="customer-payment-note">
                       <i className="bi bi-credit-card"></i> Pago:{' '}
@@ -720,7 +838,9 @@ export default function ClientePage() {
 
       <footer className="store-footer customer-footer">
         <Link className="store-brand footer-brand" to="/cliente" onClick={() => irASeccion('inicio')}>
-          <span className="store-brand-mark"><i className="bi bi-cake2-fill"></i></span>
+          <span className="store-brand-mark">
+            <img className="brand-logo-image" src="/logo-dulce-capricho.png" alt="" />
+          </span>
           <span className="store-brand-copy"><strong>Dulce Capricho</strong><small>Repostería con cariño</small></span>
         </Link>
         <span>Tu próximo momento favorito comienza con un antojo.</span>
@@ -765,7 +885,10 @@ export default function ClientePage() {
                       <div className="customer-cart-item-art"><i className="bi bi-cake2-fill"></i></div>
                       <div className="customer-cart-item-info">
                         <strong>{item.nombre_producto}</strong>
-                        <span>{formatoPesos.format(item.precio)} c/u</span>
+                        <span>
+                          {formatoPesos.format(item.precioBase)} c/u
+                          {item.valorTopping > 0 && ` · topping ${formatoPesos.format(item.valorTopping)}`}
+                        </span>
                         {CAMPOS_PERSONALIZACION.filter(([campo]) => item[campo]).map(([campo, etiqueta]) => (
                           <small key={campo}>{etiqueta}: {item[campo]}</small>
                         ))}
@@ -815,18 +938,39 @@ export default function ClientePage() {
                     required
                   />
                   <label htmlFor="metodo-pago">¿Cómo prefieres pagar?</label>
-                  <select id="metodo-pago" value={metodoPago} onChange={(evento) => setMetodoPago(evento.target.value)}>
+                  <select
+                    id="metodo-pago"
+                    value={metodoPago}
+                    onChange={(evento) => {
+                      setMetodoPago(evento.target.value);
+                      if (evento.target.value === 'efectivo') setReferenciaPago('');
+                    }}
+                  >
                     <option value="efectivo">Efectivo contra entrega</option>
-                    <option value="transferencia">Transferencia</option>
-                    <option value="tarjeta">Tarjeta</option>
+                    <option value="transferencia">Transferencia (confirmación manual)</option>
+                    <option value="tarjeta">Tarjeta (confirmación externa)</option>
                   </select>
+                  {metodoPago !== 'efectivo' && (
+                    <div className="customer-payment-reference">
+                      <label htmlFor="referencia-pago">Referencia del pago</label>
+                      <input
+                        id="referencia-pago"
+                        type="text"
+                        maxLength="120"
+                        placeholder="Opcional: número de transacción"
+                        value={referenciaPago}
+                        onChange={(evento) => setReferenciaPago(evento.target.value)}
+                      />
+                    </div>
+                  )}
                   <div className="customer-cart-totals">
                     <div><span>Productos</span><span>{formatoPesos.format(totalCarrito)}</span></div>
                     <div><span>Envío</span><span>{formatoPesos.format(COSTO_ENVIO)}</span></div>
                     <div className="customer-cart-total"><strong>Total</strong><strong>{formatoPesos.format(totalCarrito + COSTO_ENVIO)}</strong></div>
                   </div>
                   <p className="customer-payment-disclaimer">
-                    El pago quedará pendiente de confirmación. No se realiza ningún cobro en línea.
+                    No se cobra en línea. Acuerda el pago por transferencia o tarjeta con Dulce Capricho y registra su
+                    referencia; administración lo verificará. El efectivo se confirma al entregar.
                   </p>
                   <button type="submit" className="store-primary-button customer-checkout-button" disabled={comprando}>
                     {comprando ? 'Preparando tu pedido...' : 'Confirmar pedido'}
@@ -862,15 +1006,16 @@ export default function ClientePage() {
             <form onSubmit={agregarAlCarrito}>
               <div className="customer-custom-fields">
                 {CAMPOS_PERSONALIZACION.map(([campo, etiqueta, maxLength]) => (
-                  <label className={campo === 'mensaje_personalizado' ? 'is-wide' : ''} key={campo}>
-                    <span>{etiqueta}</span>
-                    <input
-                      maxLength={maxLength}
-                      placeholder={`Agrega ${etiqueta.toLocaleLowerCase('es-CO')} (opcional)`}
-                      value={personalizacion[campo] || ''}
-                      onChange={(evento) => setPersonalizacion((anterior) => ({ ...anterior, [campo]: evento.target.value }))}
-                    />
-                  </label>
+                  <CampoPersonalizacion
+                    key={campo}
+                    campo={campo}
+                    etiqueta={etiqueta}
+                    maxLength={maxLength}
+                    valor={personalizacion[campo]}
+                    onChange={(valor) => setPersonalizacion((anterior) => ({ ...anterior, [campo]: valor }))}
+                    producto={productoSeleccionado}
+                    toppings={toppings}
+                  />
                 ))}
               </div>
               <div className="customer-modal-footer">
@@ -904,7 +1049,7 @@ export default function ClientePage() {
                   className="store-primary-button"
                   disabled={!Number.isInteger(Number(cantidad)) || Number(cantidad) < 1 || Number(cantidad) > productoSeleccionado.stock}
                 >
-                  Agregar · {formatoPesos.format(productoSeleccionado.precio * (Number(cantidad) || 0))}
+                  Agregar · {formatoPesos.format((Number(productoSeleccionado.precio) + precioTopping(toppings, personalizacion.topping)) * (Number(cantidad) || 0))}
                   <i className="bi bi-bag-plus"></i>
                 </button>
               </div>

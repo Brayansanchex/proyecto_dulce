@@ -4,6 +4,7 @@ import {
   crearCategoria,
   actualizarCategoria,
   cambiarEstadoCategoria,
+  eliminarCategoria,
 } from '../api/categoriasService';
 
 const formularioVacio = {
@@ -17,6 +18,7 @@ export default function CategoriasPage() {
   const [busqueda, setBusqueda] = useState('');
   const [cargando, setCargando] = useState(true);
   const [error, setError] = useState('');
+  const [mensaje, setMensaje] = useState('');
 
   const [modalAbierto, setModalAbierto] = useState(false);
   const [editandoId, setEditandoId] = useState(null);
@@ -97,6 +99,23 @@ export default function CategoriasPage() {
     }
   }
 
+  async function eliminar(categoria) {
+    const confirmar = window.confirm(
+      `¿Eliminar "${categoria.nombre_categoria}"? Si contiene productos, se desactivará para conservarlos.`
+    );
+    if (!confirmar) return;
+
+    setError('');
+    setMensaje('');
+    try {
+      const resultado = await eliminarCategoria(categoria.id_categoria);
+      setMensaje(resultado.mensaje);
+      await cargarDatos();
+    } catch (err) {
+      setError(err.response?.data?.mensaje || 'No se pudo eliminar la categoría');
+    }
+  }
+
   const texto = busqueda.toLowerCase();
   const categoriasFiltradas = categorias.filter(
     (c) =>
@@ -105,7 +124,7 @@ export default function CategoriasPage() {
   );
 
   return (
-    <div>
+    <section className="dashboard-page">
       <div className="d-flex justify-content-between align-items-center mb-3 flex-wrap gap-2">
         <h3 className="mb-0">Categorías</h3>
         <button className="btn btn-primary" onClick={abrirNueva}>
@@ -122,6 +141,7 @@ export default function CategoriasPage() {
       />
 
       {error && <div className="alert alert-danger">{error}</div>}
+      {mensaje && <div className="alert alert-success" role="status">{mensaje}</div>}
 
       <div className="card shadow-sm border-0">
         <div className="table-responsive">
@@ -176,6 +196,14 @@ export default function CategoriasPage() {
                       title={c.estado === 'activa' ? 'Desactivar' : 'Activar'}
                     >
                       <i className={`bi ${c.estado === 'activa' ? 'bi-eye-slash' : 'bi-eye'}`}></i>
+                    </button>
+                    <button
+                      className="btn btn-outline-danger btn-sm ms-1"
+                      onClick={() => eliminar(c)}
+                      title="Eliminar o archivar"
+                      aria-label={`Eliminar o archivar ${c.nombre_categoria}`}
+                    >
+                      <i className="bi bi-trash"></i>
                     </button>
                   </td>
                 </tr>
@@ -256,6 +284,6 @@ export default function CategoriasPage() {
           <div className="modal-backdrop show"></div>
         </>
       )}
-    </div>
+    </section>
   );
 }

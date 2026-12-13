@@ -23,3 +23,9 @@ export async function cambiarEstadoCategoria(id, estado) {
   const respuesta = await axiosClient.patch(`/categorias/${id}/estado`, { estado });
   return respuesta.data;
 }
+
+// DELETE /api/categorias/:id: borra categorias vacias o archiva las que tienen productos
+export async function eliminarCategoria(id) {
+  const respuesta = await axiosClient.delete(`/categorias/${id}`);
+  return respuesta.data;
+}

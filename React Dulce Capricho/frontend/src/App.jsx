@@ -11,6 +11,7 @@ import UsuariosPage from './page/UsuariosPage.jsx';
 import ClientePage from './page/ClientePage.jsx';
 import PedidosAsignadosPage from './page/PedidosAsignadosPage.jsx';
 import LandingPage from './page/LandingPage.jsx';
+import PqrsAdminPage from './page/PqrsAdminPage.jsx';
 import { useAuth } from './context/AuthContext.jsx';
 import { rutaInicialPorRol } from './utils/rutasPorRol.js';
 
@@ -27,6 +28,7 @@ export default function App() {
     <Routes>
       <Route path="/" element={<InicioPorRol />} />
       <Route path="/login" element={<LoginPage />} />
+      <Route path="/registro" element={<LoginPage />} />
 
       <Route element={<ProtectedRoutes rolesPermitidos={['admin']} />}>
         <Route path="/dashboard" element={<DashboardLayout />}>
@@ -34,6 +36,7 @@ export default function App() {
           <Route path="productos" element={<ProductosPage />} />
           <Route path="categorias" element={<CategoriasPage />} />
           <Route path="pedidos" element={<PedidosPage />} />
+          <Route path="pqrs" element={<PqrsAdminPage />} />
           <Route path="usuarios" element={<UsuariosPage />} />
         </Route>
       </Route>

@@ -10,6 +10,12 @@ body {
   justify-content: center;
   padding: 1rem;
 }
+
+.login-wrapper.registration-page {
+  align-items: flex-start;
+  padding-top: 5rem;
+  padding-bottom: 2rem;
+}
 .bi-cake2 {
   color: #e91e63;
 }

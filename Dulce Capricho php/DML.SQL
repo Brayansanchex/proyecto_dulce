@@ -19,6 +19,7 @@ WHERE NOT EXISTS (
 );
 
 
+
 INSERT INTO productos
 (id_categoria, nombre_producto, descripcion, precio, stock, estado)
 SELECT c.id_categoria, 'Torta de chocolate',
@@ -146,6 +147,42 @@ WHERE pg.estado = 'aprobado'
          OR f.numero_factura = CONCAT('FACT-DC-', p.id_pedido)
   );
 
+
+
+INSERT INTO `categorias` (`nombre_categoria`, `descripcion`, `estado`)
+SELECT 'Postres con fresa', 'Fresas con chocolate y fresas mágicas', 'activa' FROM DUAL
+WHERE NOT EXISTS (SELECT 1 FROM `categorias` WHERE `nombre_categoria` = 'Postres con fresa');
+INSERT INTO `categorias` (`nombre_categoria`, `descripcion`, `estado`)
+SELECT 'Waffle', 'Waffles con toppings', 'activa' FROM DUAL
+WHERE NOT EXISTS (SELECT 1 FROM `categorias` WHERE `nombre_categoria` = 'Waffle');
+INSERT INTO `categorias` (`nombre_categoria`, `descripcion`, `estado`)
+SELECT 'Creppe', 'Crepes dulces', 'activa' FROM DUAL
+WHERE NOT EXISTS (SELECT 1 FROM `categorias` WHERE `nombre_categoria` = 'Creppe');
+INSERT INTO `categorias` (`nombre_categoria`, `descripcion`, `estado`)
+SELECT 'Bebidas frias', 'Sodas, limonadas y bebidas frutales', 'activa' FROM DUAL
+WHERE NOT EXISTS (SELECT 1 FROM `categorias` WHERE `nombre_categoria` = 'Bebidas frias');
+INSERT INTO `categorias` (`nombre_categoria`, `descripcion`, `estado`)
+SELECT 'Café frio', 'Frappés', 'activa' FROM DUAL
+WHERE NOT EXISTS (SELECT 1 FROM `categorias` WHERE `nombre_categoria` = 'Café frio');
+INSERT INTO `categorias` (`nombre_categoria`, `descripcion`, `estado`)
+SELECT 'Jugos en leche', 'Jugos de fruta en leche', 'activa' FROM DUAL
+WHERE NOT EXISTS (SELECT 1 FROM `categorias` WHERE `nombre_categoria` = 'Jugos en leche');
+INSERT INTO `categorias` (`nombre_categoria`, `descripcion`, `estado`)
+SELECT 'Malteadas', 'Malteadas de helado', 'activa' FROM DUAL
+WHERE NOT EXISTS (SELECT 1 FROM `categorias` WHERE `nombre_categoria` = 'Malteadas');
+INSERT INTO `categorias` (`nombre_categoria`, `descripcion`, `estado`)
+SELECT 'Jugo natural', 'Jugos de fruta en agua', 'activa' FROM DUAL
+WHERE NOT EXISTS (SELECT 1 FROM `categorias` WHERE `nombre_categoria` = 'Jugo natural');
+INSERT INTO `categorias` (`nombre_categoria`, `descripcion`, `estado`)
+SELECT 'Helados', 'Helados por tamaño', 'activa' FROM DUAL
+WHERE NOT EXISTS (SELECT 1 FROM `categorias` WHERE `nombre_categoria` = 'Helados');
+INSERT INTO `categorias` (`nombre_categoria`, `descripcion`, `estado`)
+SELECT 'Postres Helados', 'Granizados, cholados y raspados', 'activa' FROM DUAL
+WHERE NOT EXISTS (SELECT 1 FROM `categorias` WHERE `nombre_categoria` = 'Postres Helados');
+INSERT INTO `categorias` (`nombre_categoria`, `descripcion`, `estado`)
+SELECT 'Toppings', 'Adiciones para personalizar los productos', 'activa' FROM DUAL
+WHERE NOT EXISTS (SELECT 1 FROM `categorias` WHERE `nombre_categoria` = 'Toppings');
+
 -- Consultar usuarios y roles.
 SELECT id_usuario, nombre, apellido, correo, telefono, rol, estado
 FROM usuarios
@@ -227,9 +264,7 @@ LEFT JOIN detalle_carrito dc ON dc.id_carrito = c.id_carrito
 GROUP BY c.id_carrito, u.correo;
 
 
--- 3. CONSULTAS UPDATE (EJEMPLOS)
--- Descomentar solamente cuando se desee realizar el cambio.
-
+-- 3. CONSULTAS UPDATE 
 --Actualizar el precio de un producto.
 UPDATE productos
 SET precio = 10.00

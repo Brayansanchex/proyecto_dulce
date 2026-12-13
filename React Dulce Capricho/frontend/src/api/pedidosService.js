@@ -18,9 +18,21 @@ export async function actualizarPedido(id, datos) {
   return respuesta.data;
 }
 
+// PATCH /api/pedidos/:id/pago: revisión manual del pago por administración
+export async function actualizarEstadoPago(id, estado) {
+  const respuesta = await axiosClient.patch(`/pedidos/${id}/pago`, { estado });
+  return respuesta.data;
+}
+
 // POST /api/pedidos: checkout del cliente
 export async function crearPedido(datos) {
   const respuesta = await axiosClient.post('/pedidos', datos);
+  return respuesta.data;
+}
+
+// POST /api/pedidos/:id/cancelar: archiva un pedido pendiente del cliente
+export async function cancelarPedido(id) {
+  const respuesta = await axiosClient.post(`/pedidos/${id}/cancelar`);
   return respuesta.data;
 }
 
